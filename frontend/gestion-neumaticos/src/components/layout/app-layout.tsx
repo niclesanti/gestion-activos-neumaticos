@@ -5,6 +5,7 @@ import { Outlet } from "react-router-dom"
 import { AppHeader } from "@/components/layout/app-header"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user"
 import { AccessLevelContext } from "@/lib/access"
@@ -26,8 +27,10 @@ function readSidebarState() {
 
 /**
  * Shell de la aplicación: sidebar y header fijos, y scroll confinado al
- * contenido de la página (h-svh + overflow-hidden en el marco, overflow-y-auto
- * sólo en el contenedor del Outlet).
+ * contenido de la página (h-svh + overflow-hidden en el marco, ScrollArea sólo
+ * alrededor del Outlet). El Root es un ítem flex (min-h-0 flex-1) de un padre
+ * con alto definido, así que su Viewport (size-full) toma ese alto y scrollea
+ * adentro. El padding va en un div interno: pb-24 despeja la MobileBottomNav.
  */
 export function AppLayout() {
   const user = useCurrentUser()
@@ -47,9 +50,11 @@ export function AppLayout() {
           <AppSidebar />
           <SidebarInset className="h-svh overflow-hidden">
             <AppHeader />
-            <div className="flex-1 overflow-y-auto p-4 pb-24 md:pb-4">
-              <Outlet />
-            </div>
+            <ScrollArea className="min-h-0 flex-1">
+              <div className="p-4 pb-24 md:pb-4">
+                <Outlet />
+              </div>
+            </ScrollArea>
             <MobileBottomNav />
           </SidebarInset>
         </SidebarProvider>
