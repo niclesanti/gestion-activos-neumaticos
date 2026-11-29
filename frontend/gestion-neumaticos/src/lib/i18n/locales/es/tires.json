@@ -65,8 +65,7 @@
     "comment": {
       "label": "Comentarios",
       "placeholder": "Observaciones sobre el neumático (opcional)"
-    },
-    "newTireHint": "Un neumático nuevo se registra con 0 km y sin recapados."
+    }
   },
   "status": {
     "NUEVO": "Nuevo",
@@ -94,8 +93,6 @@
     "retreadsInteger": "Debe ser un número entero",
     "retreadsNegative": "No puede ser negativa",
     "retreadsTooHigh": "No puede superar los 20 recapados",
-    "newTireKm": "Un neumático nuevo debe tener 0 km",
-    "newTireRetreads": "Un neumático nuevo no puede tener recapados",
     "retreadedNeedsRetread": "Un neumático recapado debe tener al menos un recapado",
     "statusNotAllowed": "No se puede registrar un neumático dado de baja",
     "commentTooLong": "No puede superar los 512 caracteres"
