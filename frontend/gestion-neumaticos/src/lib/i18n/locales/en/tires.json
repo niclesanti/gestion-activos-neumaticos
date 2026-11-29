@@ -65,8 +65,7 @@
     "comment": {
       "label": "Comments",
       "placeholder": "Notes about the tire (optional)"
-    },
-    "newTireHint": "A new tire is registered with 0 km and no retreads."
+    }
   },
   "status": {
     "NUEVO": "New",
@@ -94,8 +93,6 @@
     "retreadsInteger": "It must be a whole number",
     "retreadsNegative": "It can't be negative",
     "retreadsTooHigh": "It can't exceed 20 retreads",
-    "newTireKm": "A new tire must have 0 km",
-    "newTireRetreads": "A new tire can't have retreads",
     "retreadedNeedsRetread": "A retreaded tire must have at least one retread",
     "statusNotAllowed": "A decommissioned tire can't be registered",
     "commentTooLong": "It can't exceed 512 characters"

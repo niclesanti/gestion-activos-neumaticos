@@ -79,7 +79,8 @@ export const tireSchema = z
     marcaId: z.string().min(1, "validation.required"),
     proveedorId: z.string(),
     tipoOrigen: z.enum(AXLE_TYPES, { error: "validation.required" }),
-    tipoActual: z.enum(AXLE_TYPES, { error: "validation.required" }),
+    // Obligatorio salvo con NUEVO (lo exige el superRefine).
+    tipoActual: z.enum(AXLE_TYPES).optional(),
     kilometrajeTotal: km,
     kilometrajeUltimaReparacion: km,
     cantidadRecapados: z
@@ -109,23 +110,9 @@ export const tireSchema = z
           "validation.kmSinceRepairAboveTotal"
         )
       }
-      // Un neumático nuevo no tiene uso: los tres datos son obligatorios y en 0.
-      if (tire.estadoActual === "NUEVO") {
-        if (tire.kilometrajeTotal === null) {
-          issue("kilometrajeTotal", "validation.required")
-        } else if (total !== null && total !== 0) {
-          issue("kilometrajeTotal", "validation.newTireKm")
-        }
-        if (tire.kilometrajeUltimaReparacion === null) {
-          issue("kilometrajeUltimaReparacion", "validation.required")
-        } else if (sinceRepair !== null && sinceRepair !== 0) {
-          issue("kilometrajeUltimaReparacion", "validation.newTireKm")
-        }
-        if (tire.cantidadRecapados === null) {
-          issue("cantidadRecapados", "validation.required")
-        } else if (retreads !== null && retreads !== 0) {
-          issue("cantidadRecapados", "validation.newTireRetreads")
-        }
+      // Con NUEVO el eje actual no se pide: se envía el de origen (ver transform).
+      if (tire.estadoActual !== "NUEVO" && tire.tipoActual === undefined) {
+        issue("tipoActual", "validation.required")
       }
       if (RETREADED_STATUSES.includes(tire.estadoActual)) {
         if (tire.cantidadRecapados === null) {
@@ -140,23 +127,28 @@ export const tireSchema = z
     { when: () => true }
   )
   // Cuerpo exacto que espera `POST /api/v1/neumaticos`.
-  .transform((tire) => ({
-    // Normalizado como en el backend: recortado y en mayúsculas.
-    numeroSerie: emptyToNull(tire.numeroSerie)?.toUpperCase() ?? null,
-    estadoActual: tire.estadoActual,
-    kilometrajeTotal: tire.kilometrajeTotal,
-    kilometrajeUltimaReparacion: tire.kilometrajeUltimaReparacion,
-    tipoOrigen: tire.tipoOrigen,
-    tipoActual: tire.tipoActual,
-    cantidadRecapados: tire.cantidadRecapados,
-    comentario: emptyToNull(tire.comentario),
-    marcaId: Number(tire.marcaId),
-    // El proveedor solo corresponde a la compra de un neumático nuevo.
-    proveedorId:
-      tire.estadoActual === "NUEVO" && tire.proveedorId !== ""
-        ? tire.proveedorId
-        : null,
-  }))
+  .transform((tire) => {
+    // Un neumático nuevo no tiene uso: el formulario no pide esos datos y se
+    // envían fijos (0 km, sin recapados, eje actual = eje de origen).
+    const isNew = tire.estadoActual === "NUEVO"
+    return {
+      // Normalizado como en el backend: recortado y en mayúsculas.
+      numeroSerie: emptyToNull(tire.numeroSerie)?.toUpperCase() ?? null,
+      estadoActual: tire.estadoActual,
+      kilometrajeTotal: isNew ? 0 : tire.kilometrajeTotal,
+      kilometrajeUltimaReparacion: isNew ? 0 : tire.kilometrajeUltimaReparacion,
+      tipoOrigen: tire.tipoOrigen,
+      // El superRefine garantiza que fuera de NUEVO el eje actual está.
+      tipoActual: isNew
+        ? tire.tipoOrigen
+        : (tire.tipoActual ?? tire.tipoOrigen),
+      cantidadRecapados: isNew ? 0 : tire.cantidadRecapados,
+      comentario: emptyToNull(tire.comentario),
+      marcaId: Number(tire.marcaId),
+      // El proveedor solo corresponde a la compra de un neumático nuevo.
+      proveedorId: isNew && tire.proveedorId !== "" ? tire.proveedorId : null,
+    }
+  })
 
 export type TireFormInput = z.input<typeof tireSchema>
 export type TireFormValues = z.output<typeof tireSchema>

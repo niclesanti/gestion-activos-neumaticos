@@ -60,5 +60,9 @@
   "pagination": {
     "previous": "Previous",
     "next": "Next"
+  },
+  "numberInput": {
+    "increment": "Increase",
+    "decrement": "Decrease"
   }
 }

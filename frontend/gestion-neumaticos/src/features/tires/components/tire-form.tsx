@@ -5,6 +5,7 @@ import type { ParseKeys } from "i18next"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
+import { NumberInput } from "@/components/common/number-input"
 import {
   Field,
   FieldDescription,
@@ -65,12 +66,6 @@ const EMPTY_TIRE: Partial<TireFormInput> = {
   comentario: "",
 }
 
-const NEW_TIRE_USAGE_FIELDS = [
-  "kilometrajeTotal",
-  "kilometrajeUltimaReparacion",
-  "cantidadRecapados",
-] as const
-
 type Option = { value: string; label: string }
 
 /**
@@ -95,7 +90,7 @@ export function TireForm({
     handleSubmit,
     setValue,
     setError,
-    formState: { errors, isSubmitted },
+    formState: { errors },
   } = useForm<TireFormInput, unknown, TireFormValues>({
     resolver: zodResolver(tireSchema),
     defaultValues: { ...EMPTY_TIRE, ...defaultValues },
@@ -105,7 +100,7 @@ export function TireForm({
   const isNew = status === "NUEVO"
   // Los datos de uso son opcionales salvo donde el estado los exige (ver tire-schema).
   const retreadsRequired =
-    isNew || (status !== undefined && RETREADED_STATUSES.includes(status))
+    status !== undefined && RETREADED_STATUSES.includes(status)
 
   const statusOptions: Option[] = REGISTRABLE_TIRE_STATUSES.map((value) => ({
     value,
@@ -141,11 +136,13 @@ export function TireForm({
       ),
   }
 
-  // Un neumático nuevo no tiene uso: se completa en 0 (y se valida igual).
-  const fillNewTireUsage = () => {
-    for (const name of NEW_TIRE_USAGE_FIELDS) {
-      setValue(name, 0, { shouldValidate: isSubmitted, shouldDirty: true })
-    }
+  // Con NUEVO los datos de uso no se piden (los fija tire-schema). Al entrar
+  // o salir de NUEVO se vacían: no quedan valores ocultos y reaparecen vacíos.
+  const clearUsage = () => {
+    setValue("tipoActual", undefined)
+    setValue("kilometrajeTotal", null)
+    setValue("kilometrajeUltimaReparacion", null)
+    setValue("cantidadRecapados", null)
   }
 
   return (
@@ -188,8 +185,8 @@ export function TireForm({
               options={statusOptions}
               value={field.value}
               onChange={(value) => {
+                if ((value === "NUEVO") !== isNew) clearUsage()
                 field.onChange(value)
-                if (value === "NUEVO") fillNewTireUsage()
               }}
               onBlur={field.onBlur}
               error={errorOf("estadoActual")}
@@ -272,89 +269,90 @@ export function TireForm({
           )}
         />
 
-        <Controller
-          control={control}
-          name="tipoActual"
-          render={({ field }) => (
-            <SelectField
-              id={`${id}-current-axle`}
-              label={t("form.currentAxle.label")}
-              placeholder={t("form.currentAxle.placeholder")}
-              options={axleOptions}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              error={errorOf("tipoActual")}
-              required
+        {!isNew ? (
+          <>
+            <Controller
+              control={control}
+              name="tipoActual"
+              render={({ field }) => (
+                <SelectField
+                  id={`${id}-current-axle`}
+                  label={t("form.currentAxle.label")}
+                  placeholder={t("form.currentAxle.placeholder")}
+                  options={axleOptions}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  error={errorOf("tipoActual")}
+                  required
+                />
+              )}
             />
-          )}
-        />
 
-        <TextField
-          id={`${id}-total-km`}
-          label={t("form.totalKm.label")}
-          error={errorOf("kilometrajeTotal")}
-          required={isNew}
-        >
-          <Input
-            id={`${id}-total-km`}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            placeholder={t("form.totalKm.placeholder")}
-            {...ariaFor(`${id}-total-km`, errorOf("kilometrajeTotal"), isNew)}
-            {...register("kilometrajeTotal", { setValueAs: toNullableNumber })}
-          />
-        </TextField>
+            <TextField
+              id={`${id}-total-km`}
+              label={t("form.totalKm.label")}
+              error={errorOf("kilometrajeTotal")}
+            >
+              <NumberInput
+                id={`${id}-total-km`}
+                inputMode="decimal"
+                min={0}
+                step="any"
+                placeholder={t("form.totalKm.placeholder")}
+                {...ariaFor(`${id}-total-km`, errorOf("kilometrajeTotal"))}
+                {...register("kilometrajeTotal", {
+                  setValueAs: toNullableNumber,
+                })}
+              />
+            </TextField>
 
-        <TextField
-          id={`${id}-km-since-repair`}
-          label={t("form.kmSinceRepair.label")}
-          error={errorOf("kilometrajeUltimaReparacion")}
-          required={isNew}
-        >
-          <Input
-            id={`${id}-km-since-repair`}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            placeholder={t("form.kmSinceRepair.placeholder")}
-            {...ariaFor(
-              `${id}-km-since-repair`,
-              errorOf("kilometrajeUltimaReparacion"),
-              isNew
-            )}
-            {...register("kilometrajeUltimaReparacion", {
-              setValueAs: toNullableNumber,
-            })}
-          />
-        </TextField>
+            <TextField
+              id={`${id}-km-since-repair`}
+              label={t("form.kmSinceRepair.label")}
+              error={errorOf("kilometrajeUltimaReparacion")}
+            >
+              <NumberInput
+                id={`${id}-km-since-repair`}
+                inputMode="decimal"
+                min={0}
+                step="any"
+                placeholder={t("form.kmSinceRepair.placeholder")}
+                {...ariaFor(
+                  `${id}-km-since-repair`,
+                  errorOf("kilometrajeUltimaReparacion")
+                )}
+                {...register("kilometrajeUltimaReparacion", {
+                  setValueAs: toNullableNumber,
+                })}
+              />
+            </TextField>
 
-        <TextField
-          id={`${id}-retreads`}
-          label={t("form.retreads.label")}
-          description={isNew ? t("form.newTireHint") : undefined}
-          error={errorOf("cantidadRecapados")}
-          required={retreadsRequired}
-        >
-          <Input
-            id={`${id}-retreads`}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={20}
-            step={1}
-            placeholder={t("form.retreads.placeholder")}
-            {...ariaFor(
-              `${id}-retreads`,
-              errorOf("cantidadRecapados"),
-              retreadsRequired
-            )}
-            {...register("cantidadRecapados", { setValueAs: toNullableNumber })}
-          />
-        </TextField>
+            <TextField
+              id={`${id}-retreads`}
+              label={t("form.retreads.label")}
+              error={errorOf("cantidadRecapados")}
+              required={retreadsRequired}
+            >
+              <NumberInput
+                id={`${id}-retreads`}
+                inputMode="numeric"
+                min={0}
+                max={20}
+                step={1}
+                placeholder={t("form.retreads.placeholder")}
+                {...ariaFor(
+                  `${id}-retreads`,
+                  errorOf("cantidadRecapados"),
+                  retreadsRequired
+                )}
+                {...register("cantidadRecapados", {
+                  setValueAs: toNullableNumber,
+                })}
+              />
+            </TextField>
+          </>
+        ) : null}
 
         <TextField
           id={`${id}-comment`}
