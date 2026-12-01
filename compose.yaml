@@ -134,7 +134,7 @@ services:
       retries: 5
 
   pgadmin:
-    image: dpage/pgadmin4:9.18
+    image: dpage/pgadmin4:9.19
     profiles: ["herramientas"]
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
@@ -188,14 +188,14 @@ services:
       - prometheus-data:/prometheus
 
   loki:
-    image: grafana/loki:3.7.10
+    image: grafana/loki:3.7.11
     profiles: ["observabilidad-local"]
     # Configuración por defecto de la imagen (single binary, filesystem).
     volumes:
       - loki-data:/loki
 
   grafana:
-    image: grafana/grafana:13.3.1
+    image: grafana/grafana:13.3.2
     profiles: ["observabilidad-local"]
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
