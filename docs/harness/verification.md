@@ -22,7 +22,7 @@ no tiene runner de tests: se cubre con lint + typecheck + la comprobación en na
 
 Replica `.github/workflows/ci.yml` solo para lo que cambió en la rama desde que salió de `develop`:
 backend `./mvnw -B verify` (tests + JaCoCo ≥ 85 %), frontend `npm ci` (si hace falta), lint, typecheck,
-build y `npm audit`; más un chequeo de coherencia de `feature_list.json` y specs. Opciones:
+build y `npm audit`. Opciones:
 `--backend`, `--frontend`, `--all`; base configurable con `VERIFY_BASE`. Muestra `[OK]`/`[FAIL]` y un
 extracto del error; el log completo queda en `.verify-logs/` (ignorado por git). Si algo falla, se
 arregla y se vuelve a correr; no se cierra con rojo. El implementer puede correrlo una vez antes de

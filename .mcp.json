@@ -7,6 +7,10 @@
         "CBM_ALLOWED_ROOT": "C:\\development\\gestion-activos-neumaticos"
       }
     },
+    "atlassian": {
+      "type": "http",
+      "url": "https://mcp.atlassian.com/v2/mcp"
+    },
     "shadcn": {
       "command": "npx",
       "args": [
