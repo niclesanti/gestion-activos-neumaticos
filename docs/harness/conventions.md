@@ -34,12 +34,12 @@ Por defecto no se escriben; solo un *por qué* no obvio.
 
 ## Specs y progreso
 
-- `specs/<name>/` con `name` igual al de `feature_list.json`. Ids `CA<n>` y `T<n>` estables.
-- Informes: `progress/impl_<name>.md`, `progress/review_<name>.md` y `progress/spec_<name>.md` (solo si bloquea). `progress/history.md` es la bitácora append-only (memoria compartida entre sesiones; se consulta solo cuando hace falta).
+- `specs/<CLAVE>/` con la clave de la tarjeta de Jira. Ids `CA<n>` y `T<n>` estables.
+- Informes: `progress/impl_<CLAVE>.md`, `progress/review_<CLAVE>.md` y `progress/spec_<CLAVE>.md` (solo si bloquea). `progress/history.md` es la bitácora append-only (memoria compartida entre sesiones; se consulta solo cuando hace falta).
 
 ## Checklist del reviewer (estado final correcto)
 
-- [ ] Una sola feature `in_progress`; las `done` tienen sus tests y todas las tasks `[x]`.
+- [ ] Una sola tarjeta en curso; sus tests existen y todas las tasks están `[x]`.
 - [ ] Cada `CA<n>` tiene un test concreto (o la verificación documentada para UI).
 - [ ] Backend: código en el módulo correcto; cada endpoint con `@PreAuthorize`, ruta `/api/v1/...` y fila en la tabla 2.10; cada tabla con migración + RLS; sin dependencias nuevas sin justificar en `design.md`.
 - [ ] Frontend: kebab-case, exports nombrados, i18n es/en, reglas de `boundaries`.

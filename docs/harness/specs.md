@@ -5,7 +5,7 @@
 > si no se puede leer a fondo en pocos minutos, es demasiado largo.
 
 ```
-specs/<name>/                  # <name> = campo `name` de feature_list.json
+specs/<CLAVE>/                 # <CLAVE> = clave de la tarjeta de Jira (p. ej. SCRUM-154)
 ├── historia-usuario.md        # QUÉ   (≤ 4 KB)
 ├── design.md                  # CÓMO  (≤ 6 KB)
 └── tasks.md                   # PASOS (≤ 3 KB)
@@ -13,15 +13,10 @@ specs/<name>/                  # <name> = campo `name` de feature_list.json
 
 Los topes son máximos, no objetivos: una HU chica ocupa mucho menos.
 
-## Estados (`feature_list.json` es el tablero Kanban, WIP = 1)
+## Estados (el tablero es Jira, WIP = 1)
 
-| Estado        | Significado                                          |
-|---------------|------------------------------------------------------|
-| `pending`     | Sin spec. Actúa el `spec-author`.                    |
-| `spec_ready`  | Spec redactado, esperando aprobación humana.         |
-| `in_progress` | Spec aprobado, `implementer` trabajando.            |
-| `done`        | `verify.sh` verde, reviewer aprobó, leader cerró.    |
-| `blocked`     | Atascado; razón en `progress/impl_<name>.md`.        |
+Ver `docs/harness/jira.md`: el spec solo existe en el repo; el estado de la tarjeta lo mueven el
+`implementer` (En progreso) y el leader (En revisión). "Hecho" lo mueve una persona.
 
 ## `historia-usuario.md` — el qué
 
@@ -36,13 +31,13 @@ Los topes son máximos, no objetivos: una HU chica ocupa mucho menos.
 **Notas / Supuestos**: <aclaraciones de negocio, dependencias, fuera de alcance>.
 ```
 
-- La fuente es `feature_list.json` (`historia`, `descripcion`, `acceptance`): se **transcribe** y solo se agrega la numeración `CA<n>`. No se cambia la intención ni se inventan criterios.
+- La fuente es la descripción de la tarjeta de Jira (historia, descripción, criterios y notas/supuestos): se **transcribe** y solo se agrega la numeración `CA<n>`. No se cambia la intención ni se inventan criterios.
 - Un `CA` = un comportamiento observable y verificable por un test concreto. Si mezcla varios resultados, se parte.
 - Sin lenguaje ambiguo ("rápido", "correctamente"): status HTTP, campo, mensaje, estado persistido.
 - Backend: contrato HTTP (método, ruta, rol, status, cuerpo) o regla de dominio. Frontend: comportamiento observable.
 - **Las Notas no llevan decisiones técnicas** (nombres de clases, serialización, escapes, etc.): van en `design.md`.
-- **Lo que no pertenece a la HU no se mete como `CA`.** Si surge un cambio relacionado (p. ej. unificar un comportamiento de otro módulo), se propone como entrada aparte en `feature_list.json` o se marca "fuera de alcance — decide el humano".
-- Una HU demasiado grande se parte en varias entradas antes de especificarla.
+- **Lo que no pertenece a la HU no se mete como `CA`.** Si surge un cambio relacionado (p. ej. unificar un comportamiento de otro módulo), se propone como tarjeta aparte en Jira o se marca "fuera de alcance — decide el humano".
+- Una HU demasiado grande se parte en varias tarjetas antes de especificarla.
 
 ## `design.md` — el cómo (solo lo que hay que decidir o revisar)
 

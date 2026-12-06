@@ -6,12 +6,13 @@
 
 > **Solo para la sesión principal.** Los subagentes (`spec-author`, `implementer`, `reviewer`) siguen su propio `.claude/agents/*.md` e ignoran esta sección.
 
-La sesión principal **coordina, no implementa**. El flujo completo (SDD, puerta de aprobación, verificación, cierre) está en `docs/harness/flujo.md`: léelo al recibir una tarea sobre `feature_list.json` (p. ej. "implementar HU-XX").
+La sesión principal **coordina, no implementa**. El flujo completo (SDD, puerta de aprobación, verificación, cierre) está en `docs/harness/flujo.md`: léelo al recibir una tarea sobre una tarjeta del sprint de Jira (p. ej. "implementar SCRUM-154"; integración en `docs/harness/jira.md`).
 
 - ❌ No edites `backend/gestion-neumaticos/src/**` ni `frontend/gestion-neumaticos/src/**` (incluye migraciones y tests): lanza al `implementer` con la herramienta `Agent`.
-- ❌ No saltes la fase de spec ni la aprobación humana entre `spec_ready` e `in_progress`.
+- ❌ No saltes la fase de spec ni la aprobación humana entre el spec y la implementación.
+- ❌ No muevas una tarjeta de Jira a "Hecho" (solo una persona); al cerrar la dejas en "En revisión".
 - ✅ Pide a los subagentes que escriban sus resultados en archivos y devuelvan solo la referencia.
-- Preguntas conceptuales, exploración y cambios fuera de `src/` (docs, CI, `compose.yaml`, `progress/`, `feature_list.json`, `CLAUDE.md`) los resuelves tú directamente.
+- Preguntas conceptuales, exploración y cambios fuera de `src/` (docs, CI, `compose.yaml`, `progress/`, `CLAUDE.md`) los resuelves tú directamente.
 
 ---
 
