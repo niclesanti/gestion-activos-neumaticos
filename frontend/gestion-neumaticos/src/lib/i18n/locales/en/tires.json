@@ -187,7 +187,6 @@
       "unavailable": "Location not available"
     },
     "actions": {
-      "history": "View history",
       "location": "View location",
       "comingSoon": "Coming soon"
     },
@@ -199,6 +198,10 @@
       "title": "The details could not be loaded",
       "description": "Check your connection and try again.",
       "retry": "Retry"
+    },
+    "tabs": {
+      "data": "Details",
+      "history": "History"
     }
   },
   "picker": {
@@ -221,6 +224,36 @@
     "noResults": {
       "title": "No available tires found",
       "description": "Try another serial number, tab or center."
+    }
+  },
+  "history": {
+    "listLabel": "Tire events",
+    "empty": {
+      "title": "No events yet",
+      "description": "Once the tire is bought, mounted or unmounted, it will show up here."
+    },
+    "error": {
+      "title": "The history could not be loaded",
+      "description": "Check your connection and try again."
+    },
+    "loadMore": "Show more",
+    "loadingMore": "Loading…",
+    "loadMoreError": "More events could not be loaded.",
+    "unknownUser": "Unknown user",
+    "types": {
+      "COMPRA": "Purchase",
+      "ASIGNACION": "Mounting",
+      "DESASIGNACION": "Unmounting",
+      "generic": "Event"
+    },
+    "fields": {
+      "supplier": "Supplier",
+      "unit": "Unit",
+      "position": "Position",
+      "driver": "Driver",
+      "comment": "Comment",
+      "registeredBy": "Recorded by",
+      "date": "Date and time"
     }
   }
 }

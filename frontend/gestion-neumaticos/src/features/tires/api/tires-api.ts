@@ -150,3 +150,34 @@ export async function getTire(publicId: string) {
   )
   return data
 }
+
+/** Quien registró un evento (`AuditorDTO`); los nombres vienen nulos si ya no se resuelve. */
+export type TireEventAuthor = {
+  publicId: string
+  nombreUsuario: string | null
+  nombreApellido: string | null
+}
+
+/**
+ * Evento del historial (`EventoNeumaticoDTO` del backend). Plano: cada tipo
+ * trae solo sus campos y el resto es null. `tipo` puede ser uno que esta
+ * versión del frontend todavía no conoce.
+ */
+export type TireEvent = {
+  tipo: string
+  fecha: string
+  comentario: string | null
+  proveedor: string | null
+  unidad: string | null
+  posicion: string | null
+  conductor: string | null
+  registradoPor: TireEventAuthor | null
+}
+
+export async function getTireHistory(publicId: string, page: number) {
+  const { data } = await apiClient.get<Page<TireEvent>>(
+    `/api/v1/neumaticos/${publicId}/eventos`,
+    { params: { page, size: DEFAULT_PAGE_SIZE } }
+  )
+  return data
+}

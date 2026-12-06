@@ -60,6 +60,11 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.api.Domicilio
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.domain.entity.Domicilio;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.domain.entity.Localidad;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.domain.entity.Provincia;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.dto.EventoNeumaticoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoAsignacion;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoCompra;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoDesasignacion;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.TipoEventoNeumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.unidades_transporte.domain.dto.AsignacionNeumaticoRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.unidades_transporte.domain.dto.UnidadTransporteRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.unidades_transporte.domain.entity.UnidadTransporte;
@@ -631,6 +636,41 @@ public final class TestDataFactory {
 
 	public static Page<RegistroAuditoriaDTO> paginaAuditoria() {
 		return new PageImpl<>(List.of(registroAuditoria()), PageRequest.of(0, 10), 1);
+	}
+
+	// Historial de trazabilidad (HU-33)
+
+	public static final Instant FECHA_EVENTO = Instant.parse("2026-11-01T10:30:00Z");
+
+	/** Compra del neumático {@link #NEUMATICO_MONTADO_ID} firmada por {@link #AUDITOR_PUBLIC_ID}. */
+	public static EventoCompra eventoCompra() {
+		return EventoCompra.builder().id(1L).fecha(FECHA_EVENTO).usuario(AUDITOR_PUBLIC_ID.toString())
+				.comentario("Compra inicial").neumaticoId(NEUMATICO_MONTADO_ID).numeroSerieNeumatico(NUMERO_SERIE)
+				.proveedorId(2L).nombreProveedor("Neumáticos del Litoral S.A.").build();
+	}
+
+	public static EventoAsignacion eventoAsignacion() {
+		return EventoAsignacion.builder().id(2L).fecha(FECHA_EVENTO.plus(1, ChronoUnit.DAYS))
+				.usuario(AUDITOR_PUBLIC_ID.toString()).neumaticoId(NEUMATICO_MONTADO_ID)
+				.numeroSerieNeumatico(NUMERO_SERIE).unidadId(50L).patenteUnidad(PATENTE).slotId(500L)
+				.posicionSlot(CODIGO_SLOT).conductorId(3L).nombreConductor("Juan Pérez").build();
+	}
+
+	public static EventoDesasignacion eventoDesasignacion() {
+		return EventoDesasignacion.builder().id(3L).fecha(FECHA_EVENTO.plus(2, ChronoUnit.DAYS))
+				.usuario(AUDITOR_PUBLIC_ID.toString()).neumaticoId(NEUMATICO_MONTADO_ID)
+				.numeroSerieNeumatico(NUMERO_SERIE).unidadId(50L).patenteUnidad(PATENTE).slotId(500L)
+				.posicionSlot(CODIGO_SLOT).build();
+	}
+
+	public static EventoNeumaticoDTO eventoCompraDTO() {
+		return new EventoNeumaticoDTO(TipoEventoNeumatico.COMPRA, FECHA_EVENTO, "Compra inicial",
+				"Neumáticos del Litoral S.A.", null, null, null, auditor());
+	}
+
+	public static EventoNeumaticoDTO eventoAsignacionDTO() {
+		return new EventoNeumaticoDTO(TipoEventoNeumatico.ASIGNACION, FECHA_EVENTO.plus(1, ChronoUnit.DAYS), null,
+				null, PATENTE, CODIGO_SLOT, "Juan Pérez", auditor());
 	}
 
 	// Límite de intentos de login

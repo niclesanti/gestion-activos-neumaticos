@@ -1,3 +1,5 @@
+import { useState } from "react"
+
 import { ChevronDownIcon, CircleDotIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -26,12 +28,14 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import type { TireDetail } from "@/features/tires/api/tires-api"
+import { TireHistory } from "@/features/tires/components/tire-history"
 import { useTire } from "@/features/tires/hooks/use-tire"
 import { getHttpStatus } from "@/lib/api/client"
 
@@ -53,6 +57,38 @@ export function TireDetailDialog({
   const { t } = useTranslation("tires")
   const { data, isPending, isError, error, refetch } = useTire(publicId)
   const title = data ? data.numeroSerie : serialNumber
+  const detail = (
+    <>
+      {isPending ? (
+        <DetailSkeleton />
+      ) : isError ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <CircleDotIcon />
+            </EmptyMedia>
+            <EmptyTitle>
+              {getHttpStatus(error) === 404
+                ? t("detail.notFound.title")
+                : t("detail.error.title")}
+            </EmptyTitle>
+            <EmptyDescription>
+              {getHttpStatus(error) === 404
+                ? t("detail.notFound.description")
+                : t("detail.error.description")}
+            </EmptyDescription>
+          </EmptyHeader>
+          {getHttpStatus(error) === 404 ? null : (
+            <Button type="button" variant="outline" onClick={() => refetch()}>
+              {t("detail.error.retry")}
+            </Button>
+          )}
+        </Empty>
+      ) : (
+        <TireDetailContent tire={data} />
+      )}
+    </>
+  )
 
   return (
     <Dialog
@@ -78,44 +114,12 @@ export function TireDetailDialog({
           </div>
           <DialogDescription>{t("detail.description")}</DialogDescription>
         </DialogHeader>
-        <ScrollArea className="flex min-h-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1">
-          <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
-            {isPending ? (
-              <DetailSkeleton />
-            ) : isError ? (
-              <Empty className="border">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <CircleDotIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>
-                    {getHttpStatus(error) === 404
-                      ? t("detail.notFound.title")
-                      : t("detail.error.title")}
-                  </EmptyTitle>
-                  <EmptyDescription>
-                    {getHttpStatus(error) === 404
-                      ? t("detail.notFound.description")
-                      : t("detail.error.description")}
-                  </EmptyDescription>
-                </EmptyHeader>
-                {getHttpStatus(error) === 404 ? null : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => refetch()}
-                  >
-                    {t("detail.error.retry")}
-                  </Button>
-                )}
-              </Empty>
-            ) : (
-              <TireDetailContent tire={data} />
-            )}
-          </div>
-        </ScrollArea>
+        {publicId !== null ? (
+          <TireDetailTabs key={publicId} publicId={publicId}>
+            {detail}
+          </TireDetailTabs>
+        ) : null}
         <DialogFooter className="border-t px-6 py-4">
-          <ComingSoonButton label={t("detail.actions.history")} />
           <ComingSoonButton label={t("detail.actions.location")} />
         </DialogFooter>
       </DialogContent>
@@ -124,7 +128,48 @@ export function TireDetailDialog({
 }
 
 /**
- * Acción que todavía no existe (historial: HU-33, ubicación: HU-34). El botón
+ * Pestañas de la ficha. Es un componente aparte con `key={publicId}` para que
+ * cada neumático abra siempre en "Ficha"; el historial solo consulta mientras
+ * su pestaña está activa (el panel inactivo no se monta).
+ */
+function TireDetailTabs({
+  publicId,
+  children,
+}: {
+  publicId: string
+  children: React.ReactNode
+}) {
+  const { t } = useTranslation("tires")
+  const [tab, setTab] = useState("data")
+
+  return (
+    <Tabs
+      value={tab}
+      onValueChange={setTab}
+      className="flex min-h-0 flex-1 flex-col gap-0"
+    >
+      <div className="px-6 pb-2">
+        <TabsList>
+          <TabsTrigger value="data">{t("detail.tabs.data")}</TabsTrigger>
+          <TabsTrigger value="history">{t("detail.tabs.history")}</TabsTrigger>
+        </TabsList>
+      </div>
+      <ScrollArea className="flex min-h-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1">
+        <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
+          <TabsContent value="data" className="flex flex-col gap-4">
+            {children}
+          </TabsContent>
+          <TabsContent value="history">
+            <TireHistory publicId={publicId} />
+          </TabsContent>
+        </div>
+      </ScrollArea>
+    </Tabs>
+  )
+}
+
+/**
+ * Acción que todavía no existe (ubicación: HU-34). El botón
  * deshabilitado no recibe hover ni foco, por eso el tooltip cuelga de un
  * contenedor enfocable.
  */

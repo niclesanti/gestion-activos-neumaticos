@@ -1,6 +1,5 @@
 package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.usuarios.repository;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +30,14 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
 
     Optional<Usuario> findByPublicId(UUID publicId);
 
-    List<Usuario> findAllByPublicIdIn(Collection<UUID> publicIds);
+    /**
+     * Usuarios que firmaron operaciones, por lote. Editor y lector solo leen su propia fila de la tabla, así
+     * que usa la función {@code SECURITY DEFINER} de V21__historial_neumaticos.sql, que expone solo el
+     * nombre de usuario y el nombre y apellido.
+     */
+    @Query(value = """
+            SELECT public_id AS "publicId", nombre_usuario AS "nombreUsuario", nombre_apellido AS "nombreApellido"
+            FROM usuarios.resolver_auditores(:publicIds)""", nativeQuery = true)
+    List<AuditorResuelto> resolverAuditores(UUID[] publicIds);
 
 }

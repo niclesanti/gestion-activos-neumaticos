@@ -17,8 +17,8 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Implementa el puerto de {@code common.auditoria}: resuelve en una sola consulta
- * los usuarios que firmaron las operaciones. Corre con el rol del administrador que
- * consulta, que por RLS puede leer todos los usuarios.
+ * los usuarios que firmaron las operaciones. Usa una función {@code SECURITY DEFINER}
+ * porque Editor y Lector, por RLS, solo leen su propia fila de usuarios.
  */
 @Service
 @RequiredArgsConstructor
@@ -33,7 +33,7 @@ class AuditoresResolverImpl implements AuditoresResolver {
         if (publicIds.isEmpty()) {
             return Map.of();
         }
-        return usuarioRepository.findAllByPublicIdIn(publicIds).stream()
+        return usuarioRepository.resolverAuditores(publicIds.toArray(UUID[]::new)).stream()
                 .map(usuarioMapper::toAuditorDTO)
                 .collect(Collectors.toMap(AuditorDTO::publicId, Function.identity()));
     }

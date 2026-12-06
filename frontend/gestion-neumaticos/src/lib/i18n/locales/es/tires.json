@@ -187,7 +187,6 @@
       "unavailable": "Ubicación no disponible"
     },
     "actions": {
-      "history": "Ver historial",
       "location": "Ver ubicación",
       "comingSoon": "Próximamente"
     },
@@ -199,6 +198,10 @@
       "title": "No se pudo cargar la ficha",
       "description": "Revisá tu conexión e intentá de nuevo.",
       "retry": "Reintentar"
+    },
+    "tabs": {
+      "data": "Ficha",
+      "history": "Historial"
     }
   },
   "picker": {
@@ -221,6 +224,36 @@
     "noResults": {
       "title": "No encontramos neumáticos disponibles",
       "description": "Probá con otro número de serie, otra pestaña u otro centro."
+    }
+  },
+  "history": {
+    "listLabel": "Eventos del neumático",
+    "empty": {
+      "title": "Todavía no hay eventos",
+      "description": "Cuando se compre, monte o desmonte el neumático, va a aparecer acá."
+    },
+    "error": {
+      "title": "No se pudo cargar el historial",
+      "description": "Revisá tu conexión e intentá de nuevo."
+    },
+    "loadMore": "Mostrar más",
+    "loadingMore": "Cargando…",
+    "loadMoreError": "No se pudieron cargar más eventos.",
+    "unknownUser": "Usuario desconocido",
+    "types": {
+      "COMPRA": "Compra",
+      "ASIGNACION": "Asignación",
+      "DESASIGNACION": "Desasignación",
+      "generic": "Evento"
+    },
+    "fields": {
+      "supplier": "Proveedor",
+      "unit": "Unidad",
+      "position": "Posición",
+      "driver": "Conductor",
+      "comment": "Comentario",
+      "registeredBy": "Registrado por",
+      "date": "Fecha y hora"
     }
   }
 }
