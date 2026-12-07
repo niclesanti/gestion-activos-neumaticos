@@ -189,7 +189,12 @@
     "actions": {
       "history": "Ver historial",
       "location": "Ver ubicación",
-      "comingSoon": "Próximamente"
+      "comingSoon": "Próximamente",
+      "store": "Ingresar a centro",
+      "storeBlocked": {
+        "MONTADO": "Primero desmontalo de la unidad",
+        "EN_REPARACION": "Primero reingresalo de la reparación"
+      }
     },
     "notFound": {
       "title": "El neumático ya no existe",
@@ -221,6 +226,37 @@
     "noResults": {
       "title": "No encontramos neumáticos disponibles",
       "description": "Probá con otro número de serie, otra pestaña u otro centro."
+    }
+  },
+  "store": {
+    "title": "Ingresar {{serial}} a un centro",
+    "description": "Elegí el centro de almacenamiento donde queda el neumático.",
+    "currentLocation": "Hoy en: {{center}}. Elegí el centro al que lo trasladás.",
+    "listLabel": "Centros de almacenamiento",
+    "current": "Actual",
+    "stock": "{{count}} en stock",
+    "cancel": "Cancelar",
+    "confirm": "Ingresar",
+    "confirmMove": "Trasladar",
+    "submitting": "Guardando…",
+    "empty": {
+      "title": "No hay centros de almacenamiento",
+      "description": "Registrá un centro en Configuración para poder ingresar neumáticos."
+    },
+    "error": {
+      "title": "No se pudieron cargar los centros",
+      "description": "Revisá tu conexión e intentá de nuevo."
+    },
+    "feedback": {
+      "stored": "Neumático ingresado",
+      "moved": "Neumático trasladado",
+      "description": "{{serial}} quedó en {{center}}."
+    },
+    "errors": {
+      "conflict": "El neumático ya no se puede ingresar a ese centro. Revisá su situación actual.",
+      "notFound": "El neumático o el centro ya no existen. Elegí otro centro.",
+      "forbidden": "No tenés permiso para ingresar neumáticos a un centro.",
+      "unexpected": "No se pudo ingresar el neumático. Intentá de nuevo."
     }
   }
 }

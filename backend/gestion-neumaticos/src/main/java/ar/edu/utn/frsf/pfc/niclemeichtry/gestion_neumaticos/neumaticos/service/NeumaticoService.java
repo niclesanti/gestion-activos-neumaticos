@@ -59,6 +59,23 @@ public interface NeumaticoService {
      */
     NeumaticoDetalleDTO obtenerDetalle(UUID publicId);
 
+    /**
+     * Ingresa un neumático al stock de un centro de almacenamiento (HU-39). Sirve para el que está en espera
+     * (recién comprado o desmontado) y para trasladar uno que ya está en stock de otro centro: suma uno al
+     * destino, resta uno al origen si lo hay, lo deja {@code EN_STOCK} en el destino y publica el evento
+     * {@code NeumaticoIngresadoAStock}, que trazabilidad registra de forma asíncrona.
+     *
+     * @param publicId       identificador público del neumático.
+     * @param centroPublicId identificador público del centro de destino.
+     * @param usuario        identificador público del usuario que registra el ingreso.
+     * @return la ficha actualizada del neumático.
+     * @throws ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException
+     *         si el neumático no existe o tiene baja lógica, o el centro no existe o está dado de baja.
+     * @throws ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.NeumaticoNoDisponibleException
+     *         si está montado, en reparación o de baja, o ya está en ese mismo centro.
+     */
+    NeumaticoDetalleDTO ingresarACentro(UUID publicId, UUID centroPublicId, String usuario);
+
     /** Marcas de neumáticos disponibles, ordenadas por nombre. */
     List<MarcaNeumaticoResponseDTO> listarMarcas();
 

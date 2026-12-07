@@ -141,6 +141,15 @@ public class Neumatico extends AuditableEntity {
         this.centroAlmacenamientoId = null;
     }
 
+    /** Lo deja en stock del centro (HU-39): ya no está en espera ni asociado a un slot o a un servicio. */
+    public void ingresarAStock(Long centroId) {
+        this.situacionOperativaVigente = SituacionOperativa.EN_STOCK;
+        this.enEspera = false;
+        this.centroAlmacenamientoId = centroId;
+        this.slotMontadoId = null;
+        this.servicioReparacionId = null;
+    }
+
     /** Lo saca de su slot y lo deja en espera de que se opere con él. */
     public void desmontar() {
         this.situacionOperativaVigente = SituacionOperativa.EN_ESPERA;

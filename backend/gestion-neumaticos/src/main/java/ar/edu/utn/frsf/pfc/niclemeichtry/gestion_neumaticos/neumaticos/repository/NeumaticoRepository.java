@@ -11,8 +11,11 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.Neumatico;
+import jakarta.persistence.LockModeType;
 
 public interface NeumaticoRepository extends JpaRepository<Neumatico, Long>, JpaSpecificationExecutor<Neumatico> {
 
@@ -28,6 +31,14 @@ public interface NeumaticoRepository extends JpaRepository<Neumatico, Long>, Jpa
     /** Neumático sin baja lógica con su marca en la misma consulta. */
     @EntityGraph(attributePaths = "marca")
     Optional<Neumatico> findByPublicIdAndDeletedAtIsNull(UUID publicId);
+
+    /**
+     * Neumático sin baja lógica bloqueado hasta el fin de la transacción: dos ingresos simultáneos del mismo
+     * neumático no suman el stock dos veces.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT n FROM Neumatico n WHERE n.publicId = :publicId AND n.deletedAt IS NULL")
+    Optional<Neumatico> findParaActualizarByPublicId(UUID publicId);
 
     /** Carga la marca (to-one) en la misma consulta de la página: sin N+1. */
     @Override

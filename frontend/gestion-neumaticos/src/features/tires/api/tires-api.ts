@@ -150,3 +150,12 @@ export async function getTire(publicId: string) {
   )
   return data
 }
+
+/** Ingresa el neumático al stock de un centro (HU-39); devuelve la ficha actualizada. */
+export async function storeTire(publicId: string, centerPublicId: string) {
+  const { data } = await apiClient.put<TireDetail>(
+    `/api/v1/neumaticos/${publicId}/centro-almacenamiento`,
+    { centroPublicId: centerPublicId }
+  )
+  return data
+}
