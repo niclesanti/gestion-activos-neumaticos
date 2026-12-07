@@ -1,6 +1,6 @@
 # Tasks — SCRUM-154 (HU-33)
 
-CA5 y CA6 están diferidos (ver historia): ninguna task los cubre.
+CA5 y CA6 se difirieron en esta historia (ver historia): ninguna task original los cubre.
 
 - [x] T1 — Migración `V21`: SELECT del historial para los tres roles y función de auditores. Archivos: `db/migration/V21__historial_neumaticos.sql`. Cubre: CA1, CA7.
 - [x] T2 — Consulta paginada del historial con orden fijo. Archivos: `trazabilidad/repository/EventoNeumaticoRepository.java`. Cubre: CA1.
@@ -16,3 +16,7 @@ CA5 y CA6 están diferidos (ver historia): ninguna task los cubre.
 - [x] T12 — Pestañas Ficha/Historial, línea de tiempo `Trace`, estados y "Mostrar más". Archivos: `features/tires/components/{tire-detail-dialog,tire-history}.tsx`. Cubre: CA1–CA4, CA7.
 - [x] T13 — Textos es/en. Archivos: `lib/i18n/locales/{es,en}/tires.json`. Cubre: CA1–CA4, CA7.
 - [x] T14 — Documentar endpoint, SELECT y función. Archivos: `docs/Seguridad/seguridad.md`. Cubre: CA1, CA7.
+
+Integración posterior (HU-39, SCRUM-157):
+
+- [x] T15 — `ENVIO_STOCK` en el historial: DTO, mapper, mapa de tipos, i18n es/en y tests. Archivos: `trazabilidad/{domain/dto,mapper}/*`, `features/tires/lib/tire-event-types.ts`, `lib/i18n/locales/{es,en}/tires.json`. Cubre: CA6 (solo el ingreso a stock), CA7.

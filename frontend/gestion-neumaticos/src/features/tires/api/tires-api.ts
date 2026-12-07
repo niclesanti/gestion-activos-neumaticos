@@ -125,6 +125,8 @@ export type TireLocation = {
   unidad: string | null
   posicion: string | null
   centroAlmacenamiento: string | null
+  /** Identifica al centro actual: los nombres pueden repetirse. */
+  centroAlmacenamientoPublicId: string | null
   servicioReparacion: string | null
 }
 
@@ -171,6 +173,7 @@ export type TireEvent = {
   unidad: string | null
   posicion: string | null
   conductor: string | null
+  centroAlmacenamiento: string | null
   registradoPor: TireEventAuthor | null
 }
 

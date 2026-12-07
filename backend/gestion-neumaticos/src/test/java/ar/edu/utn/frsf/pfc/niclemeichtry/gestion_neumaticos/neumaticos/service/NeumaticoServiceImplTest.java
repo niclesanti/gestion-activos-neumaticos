@@ -412,10 +412,10 @@ class NeumaticoServiceImplTest {
         @DisplayName("en stock: pide el centro al proveedor de almacenamiento")
         void enStock() {
             Neumatico neumatico = encontrado(neumaticoEn(SituacionOperativa.EN_STOCK));
-            when(proveedorCentro.buscar(CENTRO_ID)).thenReturn(Optional.of(UbicacionOperativaDTO.deCentro("Depósito Central")));
+            when(proveedorCentro.buscar(CENTRO_ID)).thenReturn(Optional.of(UbicacionOperativaDTO.deCentro(CENTRO_ALMACENAMIENTO_PUBLIC_ID, "Depósito Central")));
 
             assertThat(servicio.obtenerDetalle(neumatico.getPublicId()).ubicacion())
-                    .isEqualTo(UbicacionOperativaDTO.deCentro("Depósito Central"));
+                    .isEqualTo(UbicacionOperativaDTO.deCentro(CENTRO_ALMACENAMIENTO_PUBLIC_ID, "Depósito Central"));
             sinConsultar(proveedorUnidad, proveedorServicio);
         }
 
@@ -498,7 +498,7 @@ class NeumaticoServiceImplTest {
         void ubicacionDelDestino() {
             lenient().when(proveedorCentro.tipo()).thenReturn(TipoUbicacion.CENTRO_ALMACENAMIENTO);
             lenient().when(proveedorCentro.buscar(CENTRO_DESTINO_ID))
-                    .thenReturn(Optional.of(UbicacionOperativaDTO.deCentro(CENTRO_DESTINO_NOMBRE)));
+                    .thenReturn(Optional.of(UbicacionOperativaDTO.deCentro(CENTRO_ALMACENAMIENTO_PUBLIC_ID, CENTRO_DESTINO_NOMBRE)));
         }
 
         private Neumatico bloqueado(Neumatico neumatico) {
@@ -534,7 +534,7 @@ class NeumaticoServiceImplTest {
             assertThat(neumatico.getSlotMontadoId()).isNull();
             assertThat(neumatico.getServicioReparacionId()).isNull();
             assertThat(detalle.situacionOperativaVigente()).isEqualTo(SituacionOperativa.EN_STOCK);
-            assertThat(detalle.ubicacion()).isEqualTo(UbicacionOperativaDTO.deCentro(CENTRO_DESTINO_NOMBRE));
+            assertThat(detalle.ubicacion()).isEqualTo(UbicacionOperativaDTO.deCentro(CENTRO_ALMACENAMIENTO_PUBLIC_ID, CENTRO_DESTINO_NOMBRE));
             ArgumentCaptor<NeumaticoIngresadoAStock> evento = ArgumentCaptor.forClass(NeumaticoIngresadoAStock.class);
             verify(eventPublisher).publishEvent(evento.capture());
             assertThat(evento.getValue().neumaticoId()).isEqualTo(neumatico.getId());

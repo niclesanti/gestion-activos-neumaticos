@@ -18,6 +18,7 @@ public record EventoNeumaticoDTO(
     String unidad,
     String posicion,
     String conductor,
+    String centroAlmacenamiento,
     AuditorDTO registradoPor
 ) {
 

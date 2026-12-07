@@ -20,6 +20,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.Aud
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.EstadoRegistro;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.RegistroAuditoriaDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoListadoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.entity.CentroAlmacenamiento;
@@ -66,6 +67,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoAsignacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoCompra;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoDesasignacion;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoStock;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.TipoEventoNeumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.unidades_transporte.domain.dto.AsignacionNeumaticoRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.unidades_transporte.domain.dto.UnidadTransporteRequestDTO;
@@ -516,6 +518,12 @@ public final class TestDataFactory {
 				centro.getCantidadNeumaticosEnStock());
 	}
 
+	public static CentroAlmacenamientoOpcionDTO centroAlmacenamientoOpcion(CentroAlmacenamiento centro,
+			DomicilioResponseDTO domicilio) {
+		return new CentroAlmacenamientoOpcionDTO(centro.getPublicId(), centro.getNombre(),
+				centro.getCantidadNeumaticosEnStock(), domicilio);
+	}
+
 	public static CentroAlmacenamientoResponseDTO centroAlmacenamientoResponse(CentroAlmacenamiento centro,
 			DomicilioResponseDTO domicilio) {
 		return new CentroAlmacenamientoResponseDTO(centro.getPublicId(), centro.getNombre(),
@@ -679,12 +687,25 @@ public final class TestDataFactory {
 
 	public static EventoNeumaticoDTO eventoCompraDTO() {
 		return new EventoNeumaticoDTO(TipoEventoNeumatico.COMPRA, FECHA_EVENTO, "Compra inicial",
-				"Neumáticos del Litoral S.A.", null, null, null, auditor());
+				"Neumáticos del Litoral S.A.", null, null, null, null, auditor());
 	}
 
 	public static EventoNeumaticoDTO eventoAsignacionDTO() {
 		return new EventoNeumaticoDTO(TipoEventoNeumatico.ASIGNACION, FECHA_EVENTO.plus(1, ChronoUnit.DAYS), null,
-				null, PATENTE, CODIGO_SLOT, "Juan Pérez", auditor());
+				null, PATENTE, CODIGO_SLOT, "Juan Pérez", null, auditor());
+	}
+
+	/** Ingreso del neumático al stock de {@link #CENTRO_DESTINO_NOMBRE} (HU-39). */
+	public static EventoStock eventoStock() {
+		return EventoStock.builder().id(4L).fecha(FECHA_EVENTO.plus(3, ChronoUnit.DAYS))
+				.usuario(AUDITOR_PUBLIC_ID.toString()).neumaticoId(NEUMATICO_MONTADO_ID)
+				.numeroSerieNeumatico(NUMERO_SERIE).centroAlmacenamientoId(CENTRO_DESTINO_ID)
+				.nombreCentroAlmacenamiento(CENTRO_DESTINO_NOMBRE).build();
+	}
+
+	public static EventoNeumaticoDTO eventoStockDTO() {
+		return new EventoNeumaticoDTO(TipoEventoNeumatico.ENVIO_STOCK, FECHA_EVENTO.plus(3, ChronoUnit.DAYS), null,
+				null, null, null, null, CENTRO_DESTINO_NOMBRE, auditor());
 	}
 
 	// Límite de intentos de login

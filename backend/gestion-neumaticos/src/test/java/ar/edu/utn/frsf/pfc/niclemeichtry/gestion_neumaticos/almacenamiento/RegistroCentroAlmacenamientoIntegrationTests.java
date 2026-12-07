@@ -5,9 +5,13 @@ import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFacto
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilioRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,12 +20,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestcontainersConfiguration;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.service.CentroAlmacenamientoService;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.api.DomicilioResponseDTO;
@@ -112,6 +119,38 @@ class RegistroCentroAlmacenamientoIntegrationTests {
 		assertThat(owner.queryForObject(
 				"SELECT count(*) FROM almacenamiento.centros_almacenamiento WHERE nombre = ?",
 				Integer.class, nombre)).isZero();
+	}
+
+	@Test
+	@DisplayName("el lector pagina los centros por nombre sin repetir ni saltear homónimos, cada uno con su domicilio")
+	void listaPaginadaConHomonimos() {
+		autenticar(NivelAcceso.ROLE_EDITOR);
+		String nombre = nombreAleatorio();
+		Long santaFe = provincia("Santa Fe");
+		List<CentroAlmacenamientoResponseDTO> homonimos = IntStream.rangeClosed(1, 3)
+				.mapToObj(altura -> centroAlmacenamientoService.registrarCentroAlmacenamiento(
+						centroAlmacenamientoRequest(nombre, domicilioRequest("Belgrano", String.valueOf(altura), null,
+								null, santaFe, "Rafaela", null)),
+						usuario.toString()))
+				.toList();
+		autenticar(NivelAcceso.ROLE_LECTOR);
+
+		List<CentroAlmacenamientoOpcionDTO> todos = new ArrayList<>();
+		Page<CentroAlmacenamientoOpcionDTO> pagina;
+		int numero = 0;
+		do {
+			pagina = centroAlmacenamientoService.listarCentrosPaginados(PageRequest.of(numero++, 2));
+			todos.addAll(pagina.getContent());
+		} while (pagina.hasNext());
+
+		assertThat(todos).hasSize((int) pagina.getTotalElements());
+		assertThat(todos).extracting(CentroAlmacenamientoOpcionDTO::publicId).doesNotHaveDuplicates();
+		assertThat(todos).filteredOn(centro -> centro.nombre().equals(nombre))
+				.extracting(CentroAlmacenamientoOpcionDTO::publicId, centro -> centro.domicilio().altura())
+				.containsExactly(
+						tuple(homonimos.get(0).publicId(), "1"),
+						tuple(homonimos.get(1).publicId(), "2"),
+						tuple(homonimos.get(2).publicId(), "3"));
 	}
 
 	@Test

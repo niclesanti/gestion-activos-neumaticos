@@ -17,6 +17,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoCompra;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoDesasignacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoNeumatico;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoStock;
 
 /**
  * Un método por subtipo de evento: agregar un tipo es sumar su {@code @SubclassMapping} y su método. Un subtipo
@@ -28,6 +29,7 @@ public interface EventoNeumaticoMapper {
     @SubclassMapping(source = EventoCompra.class, target = EventoNeumaticoDTO.class)
     @SubclassMapping(source = EventoAsignacion.class, target = EventoNeumaticoDTO.class)
     @SubclassMapping(source = EventoDesasignacion.class, target = EventoNeumaticoDTO.class)
+    @SubclassMapping(source = EventoStock.class, target = EventoNeumaticoDTO.class)
     @Mapping(target = "registradoPor", source = "usuario", qualifiedByName = "auditor")
     EventoNeumaticoDTO toDTO(EventoNeumatico evento, @Context Map<UUID, AuditorDTO> auditores);
 
@@ -45,6 +47,10 @@ public interface EventoNeumaticoMapper {
     @Mapping(target = "posicion", source = "posicionSlot")
     @Mapping(target = "registradoPor", source = "usuario", qualifiedByName = "auditor")
     EventoNeumaticoDTO toDTO(EventoDesasignacion evento, @Context Map<UUID, AuditorDTO> auditores);
+
+    @Mapping(target = "centroAlmacenamiento", source = "nombreCentroAlmacenamiento")
+    @Mapping(target = "registradoPor", source = "usuario", qualifiedByName = "auditor")
+    EventoNeumaticoDTO toDTO(EventoStock evento, @Context Map<UUID, AuditorDTO> auditores);
 
     @Named("auditor")
     default AuditorDTO auditor(String usuario, @Context Map<UUID, AuditorDTO> auditores) {

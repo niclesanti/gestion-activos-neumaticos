@@ -3,7 +3,6 @@ import { enUS, es } from "date-fns/locale"
 import { HistoryIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,7 +13,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
 import {
   Trace,
   TraceCollapsible,
@@ -26,6 +24,7 @@ import {
   TraceTitle,
 } from "@/components/ui/trace"
 import type { TireEvent } from "@/features/tires/api/tires-api"
+import { LoadMore } from "@/features/tires/components/load-more"
 import { useTireHistory } from "@/features/tires/hooks/use-tire-history"
 import { getTireEventType } from "@/features/tires/lib/tire-event-types"
 import { getHttpStatus } from "@/lib/api/client"
@@ -111,41 +110,13 @@ export function TireHistory({ publicId }: { publicId: string }) {
           />
         ))}
       </Trace>
-      {isFetchNextPageError ? (
-        <Alert variant="destructive">
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-            {t("history.loadMoreError")}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => fetchNextPage()}
-            >
-              {t("detail.error.retry")}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : hasNextPage ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          disabled={isFetchingNextPage}
-          onClick={() => fetchNextPage()}
-        >
-          {isFetchingNextPage ? (
-            <>
-              <Spinner
-                data-icon="inline-start"
-                aria-label={t("history.loadingMore")}
-              />
-              {t("history.loadingMore")}
-            </>
-          ) : (
-            t("history.loadMore")
-          )}
-        </Button>
-      ) : null}
+      <LoadMore
+        hasNextPage={hasNextPage}
+        isFetching={isFetchingNextPage}
+        isError={isFetchNextPageError}
+        errorMessage={t("history.loadMoreError")}
+        onLoadMore={() => void fetchNextPage()}
+      />
     </div>
   )
 }

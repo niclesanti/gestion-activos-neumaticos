@@ -1,14 +1,18 @@
 package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.service;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoListadoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.entity.CentroAlmacenamiento;
@@ -61,6 +65,22 @@ public class CentroAlmacenamientoServiceImpl implements CentroAlmacenamientoServ
                 .toList();
         log.debug("Centros de almacenamiento listados: {}", centros.size());
         return centros;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<CentroAlmacenamientoOpcionDTO> listarCentrosPaginados(Pageable pageable) {
+        log.debug("Listando centros de almacenamiento (página {}, tamaño {})", pageable.getPageNumber(),
+                pageable.getPageSize());
+        Pageable ordenado = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                Sort.by("nombre", "id"));
+        Page<CentroAlmacenamiento> pagina = centroAlmacenamientoRepository.findByDeletedAtIsNull(ordenado);
+        Map<Long, DomicilioResponseDTO> domicilios = domicilioApi.buscarDomicilios(
+                pagina.stream().map(CentroAlmacenamiento::getDomicilioId).toList());
+        log.debug("Centros de almacenamiento listados: {} de {}", pagina.getNumberOfElements(),
+                pagina.getTotalElements());
+        return pagina.map(centro -> centroAlmacenamientoMapper.toOpcionDTO(centro,
+                domicilios.get(centro.getDomicilioId())));
     }
 
     @Override

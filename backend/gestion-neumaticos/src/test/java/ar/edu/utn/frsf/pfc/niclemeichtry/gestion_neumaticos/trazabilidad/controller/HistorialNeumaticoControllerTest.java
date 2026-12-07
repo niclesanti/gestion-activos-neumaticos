@@ -3,6 +3,7 @@ package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.contro
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.NEUMATICO_MONTADO_PUBLIC_ID;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoAsignacionDTO;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoCompraDTO;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoStockDTO;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -38,6 +39,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.restdocs.payload.JsonFieldType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -76,9 +78,9 @@ class HistorialNeumaticoControllerTest {
     }
 
     private void devolverEventos() {
-        List<EventoNeumaticoDTO> eventos = List.of(eventoAsignacionDTO(), eventoCompraDTO());
+        List<EventoNeumaticoDTO> eventos = List.of(eventoStockDTO(), eventoAsignacionDTO(), eventoCompraDTO());
         when(historialNeumaticoService.listarEventos(eq(NEUMATICO_MONTADO_PUBLIC_ID), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(eventos, PageRequest.of(0, 10), 2));
+                .thenReturn(new PageImpl<>(eventos, PageRequest.of(0, 10), 3));
     }
 
     @Test
@@ -89,15 +91,18 @@ class HistorialNeumaticoControllerTest {
         mockMvc.perform(get(EVENTOS, NEUMATICO_MONTADO_PUBLIC_ID).with(usuario("ROLE_LECTOR"))
                         .param("page", "0").param("size", "5"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].tipo").value("ASIGNACION"))
-                .andExpect(jsonPath("$.content[0].unidad").value("AB123CD"))
-                .andExpect(jsonPath("$.content[0].posicion").value("E1-IZQ"))
-                .andExpect(jsonPath("$.content[0].conductor").value("Juan Pérez"))
-                .andExpect(jsonPath("$.content[1].tipo").value("COMPRA"))
-                .andExpect(jsonPath("$.content[1].proveedor").value("Neumáticos del Litoral S.A."))
-                .andExpect(jsonPath("$.content[1].registradoPor.nombreApellido").value("Victoria Editora"))
-                .andExpect(jsonPath("$.content[1].id").doesNotExist())
-                .andExpect(jsonPath("$.page.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].tipo").value("ENVIO_STOCK"))
+                .andExpect(jsonPath("$.content[0].centroAlmacenamiento").value("Depósito Norte"))
+                .andExpect(jsonPath("$.content[0].centroAlmacenamientoId").doesNotExist())
+                .andExpect(jsonPath("$.content[1].tipo").value("ASIGNACION"))
+                .andExpect(jsonPath("$.content[1].unidad").value("AB123CD"))
+                .andExpect(jsonPath("$.content[1].posicion").value("E1-IZQ"))
+                .andExpect(jsonPath("$.content[1].conductor").value("Juan Pérez"))
+                .andExpect(jsonPath("$.content[2].tipo").value("COMPRA"))
+                .andExpect(jsonPath("$.content[2].proveedor").value("Neumáticos del Litoral S.A."))
+                .andExpect(jsonPath("$.content[2].registradoPor.nombreApellido").value("Victoria Editora"))
+                .andExpect(jsonPath("$.content[2].id").doesNotExist())
+                .andExpect(jsonPath("$.page.totalElements").value(3))
                 .andDo(document("neumatico-historial",
                         preprocessRequest(prettyPrint()),
                         preprocessResponse(prettyPrint()),
@@ -106,13 +111,15 @@ class HistorialNeumaticoControllerTest {
                                 parameterWithName("page").description("Página, desde 0"),
                                 parameterWithName("size").description("Tamaño de página (10 por defecto, máximo 20)")),
                         responseFields(
-                                fieldWithPath("content[].tipo").description("Tipo de evento (COMPRA, ASIGNACION, DESASIGNACION)"),
+                                fieldWithPath("content[].tipo").description("Tipo de evento (COMPRA, ASIGNACION, DESASIGNACION, ENVIO_STOCK)"),
                                 fieldWithPath("content[].fecha").description("Fecha y hora del evento (UTC)"),
                                 fieldWithPath("content[].comentario").description("Comentario del evento").optional(),
                                 fieldWithPath("content[].proveedor").description("Proveedor (solo en compras)").optional(),
                                 fieldWithPath("content[].unidad").description("Patente de la unidad (asignación y desasignación)").optional(),
                                 fieldWithPath("content[].posicion").description("Posición en la unidad (asignación y desasignación)").optional(),
                                 fieldWithPath("content[].conductor").description("Conductor (solo en asignaciones, si corresponde)").optional(),
+                                fieldWithPath("content[].centroAlmacenamiento").description("Centro de almacenamiento (solo en ingresos a stock)").optional()
+                                        .type(JsonFieldType.STRING),
                                 fieldWithPath("content[].registradoPor.publicId").description("Identificador público de quien registró el evento"),
                                 fieldWithPath("content[].registradoPor.nombreUsuario").description("Nombre de usuario (null si ya no existe)").optional(),
                                 fieldWithPath("content[].registradoPor.nombreApellido").description("Nombre y apellido (null si ya no existe)").optional(),
@@ -165,7 +172,7 @@ class HistorialNeumaticoControllerTest {
         mockMvc.perform(get(EVENTOS, NEUMATICO_MONTADO_PUBLIC_ID).with(usuario("ROLE_LECTOR"))
                         .param("sort", "fecha,asc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].tipo").value("ASIGNACION"));
+                .andExpect(jsonPath("$.content[0].tipo").value("ENVIO_STOCK"));
     }
 
     @Test

@@ -170,6 +170,26 @@ class HistorialNeumaticoIntegrationTests {
         assertThat(compra.unidad()).isNull();
     }
 
+    @ParameterizedTest
+    @EnumSource(NivelAcceso.class)
+    @DisplayName("un ingreso a stock guardado sale primero con el nombre del centro, para cada rol")
+    void ingresoAStock(NivelAcceso nivel) {
+        owner.update("""
+                INSERT INTO trazabilidad.eventos_neumatico (id, tipo, fecha, usuario, neumatico_id,
+                    centro_almacenamiento_id, nombre_centro_almacenamiento)
+                VALUES (nextval('trazabilidad.eventos_neumatico_id_seq'), 'ENVIO_STOCK', ?, ?, ?, 1,
+                    'Depósito Norte')""", BASE.plus(30, ChronoUnit.DAYS), firmante.toString(), neumaticoId);
+        autenticarComo(nivel);
+
+        EventoNeumaticoDTO stock = historialNeumaticoService.listarEventos(neumatico, PageRequest.of(0, 1))
+                .getContent().get(0);
+
+        assertThat(stock.tipo()).isEqualTo(TipoEventoNeumatico.ENVIO_STOCK);
+        assertThat(stock.centroAlmacenamiento()).isEqualTo("Depósito Norte");
+        assertThat(stock.unidad()).isNull();
+        assertThat(stock.proveedor()).isNull();
+    }
+
     @Test
     @DisplayName("pagina sin repetir ni saltear eventos, y sin los de otros neumáticos")
     void paginacion() {

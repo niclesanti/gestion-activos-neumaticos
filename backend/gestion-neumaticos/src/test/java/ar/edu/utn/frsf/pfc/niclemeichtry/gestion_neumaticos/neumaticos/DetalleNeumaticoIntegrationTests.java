@@ -158,8 +158,10 @@ class DetalleNeumaticoIntegrationTests {
 		Long centroId = insertarCentro("Depósito Central");
 		UUID publicId = insertarNeumatico("SER-003", "NUEVO", SituacionOperativa.EN_STOCK, null, centroId, null, false);
 
+		UUID centroPublicId = owner.queryForObject(
+				"SELECT public_id FROM almacenamiento.centros_almacenamiento WHERE id = ?", UUID.class, centroId);
 		assertThat(neumaticoService.obtenerDetalle(publicId).ubicacion())
-				.isEqualTo(UbicacionOperativaDTO.deCentro("Depósito Central"));
+				.isEqualTo(UbicacionOperativaDTO.deCentro(centroPublicId, "Depósito Central"));
 	}
 
 	@Test

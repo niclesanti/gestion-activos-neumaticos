@@ -66,3 +66,8 @@
 - **Cambios:** `PUT /api/v1/neumaticos/{publicId}/centro-almacenamiento` (`EDITOR`, body `{centroPublicId}`, 200 + `NeumaticoDetalleDTO`; 409 no disponible / "De baja" / mismo centro, 404 centro). Ingreso y traslado entre centros son un único `ENVIO_STOCK` (solo guarda el destino); puerto `StockCentroAlmacenamiento.ingresarNeumatico` con bloqueo por id ascendente; evento `neumaticos.event.NeumaticoIngresadoAStock` → `EventoStock` en trazabilidad; migración `V21`. Frontend: acción `tires.store` (admin/editor), botón "Ingresar a centro" en la ficha y `StoreTireDialog`.
 - **Resultado:** frontend de `verify.sh` `[OK]`; backend con `mvn -B verify` (886 tests, cobertura OK) porque `./mvnw` no descarga Maven en esta máquina; reviewer `APPROVED`; el humano probó en el stack y funciona (la prueba con Claude in Chrome no estuvo disponible).
 - **Referencias:** `specs/SCRUM-157/`, `progress/impl_SCRUM-157.md`, `progress/review_SCRUM-157.md`.
+
+## 2026-12-07 — SCRUM-157 / SCRUM-154 Correcciones tras integrar develop (merge + prueba en navegador)
+- **Cambios:** historial migrado a `V22` (choque de `V21`: quien aplicó la vieja `V21__historial_neumaticos` debe recrear el volumen); centro actual por `publicId` y domicilio para homónimos; `GET /centros-almacenamiento?page=` y "Mostrar más" en el diálogo de ingreso; `ENVIO_STOCK` en el historial.
+- **Resultado:** `verify.sh` `[OK]`, navegador en verde (sin probar mobile). Pendiente: Swagger combina los dos `GET` del listado de centros.
+- **Referencias:** `progress/impl_merge_develop_SCRUM-157.md`, `progress/impl_correcciones_SCRUM-157.md`, `progress/review_correcciones_SCRUM-157.md`.

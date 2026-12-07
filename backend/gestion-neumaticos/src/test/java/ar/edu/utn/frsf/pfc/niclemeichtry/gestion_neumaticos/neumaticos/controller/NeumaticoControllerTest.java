@@ -60,7 +60,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.restdocs.payload.JsonFieldType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.restdocs.payload.JsonFieldType;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -452,7 +454,7 @@ class NeumaticoControllerTest {
             NeumaticoDetalleDTO detalle = new NeumaticoDetalleDTO(neumatico.getPublicId(), neumatico.getNumeroSerie(),
                     "Fate", neumatico.getEstadoActual(), SituacionOperativa.EN_STOCK, 0f, 0f,
                     neumatico.getTipoOrigen(), neumatico.getTipoActual(), 0, null,
-                    UbicacionOperativaDTO.deCentro("Depósito Norte"));
+                    UbicacionOperativaDTO.deCentro(CENTRO_ALMACENAMIENTO_PUBLIC_ID, "Depósito Norte"));
             when(neumaticoService.ingresarACentro(neumatico.getPublicId(), CENTRO_ALMACENAMIENTO_PUBLIC_ID,
                     USUARIO.toString())).thenReturn(detalle);
 
@@ -462,6 +464,8 @@ class NeumaticoControllerTest {
                     .andExpect(jsonPath("$.publicId").value(neumatico.getPublicId().toString()))
                     .andExpect(jsonPath("$.situacionOperativaVigente").value("EN_STOCK"))
                     .andExpect(jsonPath("$.ubicacion.centroAlmacenamiento").value("Depósito Norte"))
+                    .andExpect(jsonPath("$.ubicacion.centroAlmacenamientoPublicId")
+                            .value(CENTRO_ALMACENAMIENTO_PUBLIC_ID.toString()))
                     .andExpect(jsonPath("$.id").doesNotExist())
                     .andDo(document("neumatico-ingresar-centro",
                             preprocessRequest(prettyPrint()),
@@ -487,6 +491,9 @@ class NeumaticoControllerTest {
                                     fieldWithPath("ubicacion.posicion").description("Código de la posición (si está montado)").optional(),
                                     fieldWithPath("ubicacion.centroAlmacenamiento")
                                             .description("Nombre del centro de destino").optional(),
+                                    fieldWithPath("ubicacion.centroAlmacenamientoPublicId")
+                                            .description("Identificador público del centro (si está en stock)").optional()
+                                            .type(JsonFieldType.STRING),
                                     fieldWithPath("ubicacion.servicioReparacion")
                                             .description("Nombre del servicio (si está en reparación)").optional())));
         }
@@ -611,6 +618,9 @@ class NeumaticoControllerTest {
                                     fieldWithPath("ubicacion.posicion").description("Código de la posición (si está montado)").optional(),
                                     fieldWithPath("ubicacion.centroAlmacenamiento")
                                             .description("Nombre del centro (si está en stock)").optional(),
+                                    fieldWithPath("ubicacion.centroAlmacenamientoPublicId")
+                                            .description("Identificador público del centro (si está en stock)").optional()
+                                            .type(JsonFieldType.STRING),
                                     fieldWithPath("ubicacion.servicioReparacion")
                                             .description("Nombre del servicio (si está en reparación)").optional())));
         }

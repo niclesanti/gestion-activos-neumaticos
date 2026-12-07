@@ -231,31 +231,35 @@
       "description": "Try another serial number, tab or center."
     }
   },
+  "loadMore": {
+    "button": "Show more",
+    "loading": "Loading…"
+  },
   "history": {
     "listLabel": "Tire events",
     "empty": {
       "title": "No events yet",
-      "description": "Once the tire is bought, mounted or unmounted, it will show up here."
+      "description": "Once the tire is bought, mounted, unmounted or stored in a center, it will show up here."
     },
     "error": {
       "title": "The history could not be loaded",
       "description": "Check your connection and try again."
     },
     "latest": "Latest event",
-    "loadMore": "Show more",
-    "loadingMore": "Loading…",
     "loadMoreError": "More events could not be loaded.",
     "unknownUser": "Unknown user",
     "types": {
       "COMPRA": "Purchase",
       "ASIGNACION": "Mounting",
       "DESASIGNACION": "Unmounting",
+      "ENVIO_STOCK": "Stock entry",
       "generic": "Event"
     },
     "fields": {
       "supplier": "Supplier",
       "unit": "Unit",
       "position": "Position",
+      "storageCenter": "Storage center",
       "driver": "Driver",
       "comment": "Comment",
       "registeredBy": "Recorded by",
@@ -263,6 +267,7 @@
     }
   },
   "store": {
+    "loadMoreError": "More centers could not be loaded.",
     "title": "Store {{serial}} in a center",
     "description": "Choose the storage center where the tire will be kept.",
     "currentLocation": "Currently in: {{center}}. Choose the center to move it to.",

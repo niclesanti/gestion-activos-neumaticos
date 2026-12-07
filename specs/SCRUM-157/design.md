@@ -14,11 +14,19 @@ Orquesta `neumaticos` (único escritor de la situación operativa), en una trans
 
 **Frontend**: en `TireDetailDialog`, con `canPerform('tires.store')` (admin/editor) y ficha cargada, botón "Ingresar a centro" en el footer junto a los "Próximamente". Si está `EN_ESPERA` o `EN_STOCK` (y no `DE_BAJA`) abre `StoreTireDialog`; si está `MONTADO` o `EN_REPARACION` queda deshabilitado con tooltip "Primero desmontalo / reingresalo de reparación" (mismo patrón de foco que `ComingSoonButton`).
 
-`StoreTireDialog` (`Dialog`): título con la serie; si está en stock, línea "Hoy en: <centro>". Lista de centros como tarjetas seleccionables (`RadioGroup`, una tarjeta por centro con nombre y badge con su stock; el centro actual deshabilitado con badge "Actual"), dentro de `ScrollArea` si son muchos; `Empty` si no hay centros. Footer: Cancelar / "Ingresar" (o "Trasladar" si está en stock), deshabilitado sin selección y con estado de carga. Centros con `useStorageCenters` (ya existe, bajo `["tires"]`).
+`StoreTireDialog` (`Dialog`): título con la serie; si está en stock, línea "Hoy en: <centro>". Lista de centros como tarjetas seleccionables (`RadioGroup`, una tarjeta por centro con nombre, domicilio como dato secundario y badge con su stock; el centro actual deshabilitado con badge "Actual"); `Empty` si no hay centros. Footer: Cancelar / "Ingresar" (o "Trasladar" si está en stock), deshabilitado sin selección y con estado de carga.
 
-Éxito: guarda la ficha devuelta en `["tires","detail",publicId]`, invalida `["tires"]` (listado y stock de centros), `notify.success`, cierra. 409 → refetch de la ficha, `notify.error` y cierra; 404 → `notify.error` y refetch de centros; 403/otros → error genérico. Lector: sin acción.
+**Centro actual por identificador** (corrección posterior): los nombres de centro pueden repetirse (la API lo permite), así que la ficha trae `ubicacion.centroAlmacenamientoPublicId` (`UbicacionOperativaDTO`) y el diálogo compara por él, nunca por nombre. Si el centro actual está en una página todavía no cargada, se marca cuando aparece.
 
-Reutiliza `dialog`, `radio-group`, `badge`, `scroll-area`, `empty`, `tooltip`, `button`, `toast`. Nada que instalar.
+**Listado paginado de centros** (corrección posterior): `GET /api/v1/centros-almacenamiento?page=0&size=10` — mismo path, handler aparte con `params = "page"`, `hasRole('LECTOR')`. 200 `Page<CentroAlmacenamientoOpcionDTO>` (`publicId`, `nombre`, `cantidadNeumaticosEnStock`, `domicilio`), `PaginacionConfig` (10 por defecto, máximo 20), orden fijo `nombre`, `id` (el `sort` se ignora). Los domicilios se leen por lote con `DomicilioApi.buscarDomicilios`. **Sin `page` el `GET` no cambia** (lista completa sin domicilio): lo sigue usando el buscador de "Montar neumático" (HU-31).
+
+La lista tiene alto fijo para 5 tarjetas (`h-[min(22rem,55svh)]`, tarjetas `h-16`) y scroll. Con más páginas, "Mostrar más" al final de la lista, dentro del scroll (componente `LoadMore`, el mismo del historial): spinner mientras carga y aviso con reintento si falla una página siguiente.
+
+Éxito: guarda la ficha devuelta en `["tires","detail",publicId]`, invalida `["tires"]` (listado y stock de centros), `notify.success`, cierra. Como el evento lo graba un listener `@Async` después del commit, si el historial ya estaba cargado se lo vuelve a pedir (a los 0,5, 2 y 5 s como máximo) hasta que aparezca el evento nuevo. 409 → refetch de la ficha, `notify.error` y cierra; 404 → `notify.error` y refetch de centros; 403/otros → error genérico. Lector: sin acción.
+
+**Historial** (HU-33): el evento `ENVIO_STOCK` se ve en la pestaña "Historial" con ícono de depósito, etiqueta "Ingreso a stock" y el nombre del centro (`EventoNeumaticoDTO.centroAlmacenamiento`).
+
+Reutiliza `dialog`, `radio-group`, `badge`, `scroll-area`, `empty`, `tooltip`, `button`, `alert`, `spinner`, `toast`. Nada que instalar. Centros con `useStorageCenterPages` (`useInfiniteQuery`, `["tires","storage-center-pages"]`).
 
 ## 2. Archivos
 
@@ -31,15 +39,19 @@ Backend (`.../gestion_neumaticos/`):
 - `neumaticos/domain/dto/IngresoCentroRequestDTO.java` — body.
 - `neumaticos/{service,controller}/**` — `ingresarACentro` y endpoint `PUT`.
 - `almacenamiento/service/StockCentroAlmacenamientoImpl.java` — movimiento de stock con bloqueo ordenado.
+- `neumaticos/api/UbicacionOperativaDTO.java`, `almacenamiento/service/UbicacionCentroProveedor.java` — `publicId` del centro actual.
+- `almacenamiento/{controller,service,repository,mapper}/**`, `almacenamiento/domain/dto/CentroAlmacenamientoOpcionDTO.java`, `common/{api,service,repository}/Domicilio*` — listado paginado con domicilio.
+- `trazabilidad/{domain/dto,mapper}/EventoNeumatico*` — el evento de stock en el historial.
 - `trazabilidad/domain/entity/EventoStock.java`, `trazabilidad/listener/StockNeumaticoListener.java` — registro del evento.
 
 Frontend (`src/`):
 - `lib/access.ts` — acción `tires.store`.
 - `features/tires/api/tires-api.ts`, `hooks/use-store-tire.ts` — request y mutación.
 - `features/tires/components/{tire-detail-dialog,store-tire-dialog}.tsx` — acción y diálogo.
+- `features/tires/api/storage-centers-api.ts`, `hooks/{use-storage-center-pages,use-tire-history}.ts`, `components/{load-more,tire-history}.tsx`, `lib/tire-event-types.ts`, `lib/address.ts` (`formatAddress`).
 - `lib/i18n/locales/{es,en}/tires.json` — `store.*`.
 
-Docs: `docs/Seguridad/seguridad.md` 2.10 (fila del `PUT`).
+Docs: `docs/Seguridad/seguridad.md` 2.10 (filas del `PUT`, del `GET` paginado de centros y del historial).
 
 ## 3. Migración
 
@@ -54,4 +66,6 @@ Docs: `docs/Seguridad/seguridad.md` 2.10 (fila del `PUT`).
 
 - **`PUT /centros-almacenamiento/{id}/neumaticos/{neumaticoId}` orquestado por `almacenamiento`**: el estado operativo es de `neumaticos`; obligaría a otra API inversa y no podría devolver la ficha.
 - **Dos eventos en el traslado (egreso + ingreso)**: CA3 pide un evento de stock; el egreso es otra HU.
+- **Paginar el `GET` de centros existente**: rompería el buscador del montaje (HU-31); por pedido humano la paginación va en un handler aparte. Un subpath propio (`/paginados` o similar) se descartó por la convención REST (paginación en query params).
+- **Deducir el centro actual por nombre**: con homónimos no marcaba ninguno y terminaba en 409.
 - **Disparar desde la página Almacenamiento**: es placeholder; la ficha ya muestra la ubicación (pregunta abierta 5).

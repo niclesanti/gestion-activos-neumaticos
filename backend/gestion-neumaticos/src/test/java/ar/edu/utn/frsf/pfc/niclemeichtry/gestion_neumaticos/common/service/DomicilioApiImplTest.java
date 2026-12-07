@@ -15,6 +15,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -163,6 +165,17 @@ class DomicilioApiImplTest {
             assertThat(servicio.buscarDomicilio(1L)).isEmpty();
         }
 
+    }
+
+    @Test
+    @DisplayName("buscarDomicilios: por lote, indexados por id; los inexistentes no figuran")
+    void buscarPorLote() {
+        Domicilio domicilio = domicilio(domicilioRequest());
+        when(domicilioRepository.findWithLocalidadByIdIn(List.of(domicilio.getId(), 1L)))
+                .thenReturn(List.of(domicilio));
+
+        assertThat(servicio.buscarDomicilios(List.of(domicilio.getId(), 1L)))
+                .isEqualTo(Map.of(domicilio.getId(), domicilioResponse(domicilio)));
     }
 
 }

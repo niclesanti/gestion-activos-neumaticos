@@ -4,6 +4,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoListadoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.entity.CentroAlmacenamiento;
@@ -33,5 +34,12 @@ public interface CentroAlmacenamientoMapper {
     CentroAlmacenamientoResponseDTO toResponseDTO(CentroAlmacenamiento centro, DomicilioResponseDTO domicilio);
 
     CentroAlmacenamientoListadoDTO toListadoDTO(CentroAlmacenamiento centro);
+
+    /** Fila del listado paginado; el domicilio llega aparte, resuelto por lote. */
+    @Mapping(target = "publicId", source = "centro.publicId")
+    @Mapping(target = "nombre", source = "centro.nombre")
+    @Mapping(target = "cantidadNeumaticosEnStock", source = "centro.cantidadNeumaticosEnStock")
+    @Mapping(target = "domicilio", source = "domicilio")
+    CentroAlmacenamientoOpcionDTO toOpcionDTO(CentroAlmacenamiento centro, DomicilioResponseDTO domicilio);
 
 }

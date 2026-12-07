@@ -42,7 +42,8 @@ public class HistorialNeumaticoController {
             description = "Lista, paginados, los eventos de trazabilidad de un neumático activo (HU-33), del más "
                     + "reciente al más antiguo; el orden es fijo y se ignora cualquier `sort`. Cada evento trae "
                     + "solo los datos de su tipo (compra: proveedor; asignación: unidad, posición y conductor, si "
-                    + "corresponde; desasignación: unidad y posición) y quién lo registró. Tamaño de página 10 por "
+                    + "corresponde; desasignación: unidad y posición; ingreso a stock: centro de almacenamiento) y quién "
+                    + "lo registró. Tamaño de página 10 por "
                     + "defecto y 20 como máximo. Cualquier nivel de acceso.",
             security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH))
     @ApiResponses({

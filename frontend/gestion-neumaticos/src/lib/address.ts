@@ -30,6 +30,13 @@ export type Address = {
   provincia: string
 }
 
+/** Domicilio en una línea: "Calle 123 (piso depto), Localidad, Provincia". */
+export function formatAddress(address: Address) {
+  const unit = [address.piso, address.departamento].filter(Boolean).join(" ")
+  const street = `${address.calle} ${address.altura}${unit ? ` (${unit})` : ""}`
+  return `${street}, ${address.localidad}, ${address.provincia}`
+}
+
 /** Campos del domicilio: si se completa alguno, se envía el domicilio. */
 export const ADDRESS_FIELDS = [
   "calle",

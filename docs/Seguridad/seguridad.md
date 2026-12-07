@@ -172,6 +172,7 @@ Endpoints de negocio anotados hasta ahora:
 | `POST /api/v1/servicios-reparacion` (alta de servicio de reparación, HU-18) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
 | `POST /api/v1/centros-almacenamiento` (alta de centro de almacenamiento) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
 | `GET /api/v1/centros-almacenamiento` (centros activos con su stock, sin paginar; buscador del montaje, HU-31) | `hasRole('LECTOR')` | Los tres roles |
+| `GET /api/v1/centros-almacenamiento?page=` (mismo recurso paginado, 10/20, con stock y domicilio; ingreso a un centro, HU-39) | `hasRole('LECTOR')` | Los tres roles. Orden fijo nombre e id (el `sort` se ignora). El domicilio se lee de `common` con el `SELECT` que ya tienen los tres roles (`V14`, sin GRANTs nuevos) |
 | `GET /api/v1/provincias` | `hasRole('LECTOR')` | Los tres roles |
 | `POST /api/v1/conductores` (alta de conductor) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
 | `GET /api/v1/conductores` (conductores activos paginados, búsqueda `q` por apellido, nombre o DNI; montaje, HU-31) | `hasRole('LECTOR')` | Los tres roles |

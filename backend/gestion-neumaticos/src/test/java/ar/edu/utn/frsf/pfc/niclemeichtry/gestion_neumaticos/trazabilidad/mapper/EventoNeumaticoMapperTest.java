@@ -2,7 +2,10 @@ package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.mapper
 
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.AUDITOR_PUBLIC_ID;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.CODIGO_SLOT;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.CENTRO_DESTINO_NOMBRE;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.PATENTE;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoStock;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoStockDTO;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.auditor;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoAsignacion;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoCompra;
@@ -21,6 +24,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoCompra;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoDesasignacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoNeumatico;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoStock;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.TipoEventoNeumatico;
 
 class EventoNeumaticoMapperTest {
@@ -76,6 +80,15 @@ class EventoNeumaticoMapperTest {
     }
 
     @Test
+    @DisplayName("ingreso a stock: lleva el centro de almacenamiento y ningún dato de compra ni de montaje")
+    void stock() {
+        EventoNeumaticoDTO dto = mapper.toDTO((EventoNeumatico) eventoStock(), auditores);
+
+        assertThat(dto).isEqualTo(eventoStockDTO());
+        assertThat(dto.centroAlmacenamiento()).isEqualTo(CENTRO_DESTINO_NOMBRE);
+    }
+
+    @Test
     @DisplayName("un subtipo sin método propio se mapea con los datos comunes")
     void subtipoSinMapeoPropio() {
         EventoNeumatico generico = new EventoNeumatico() {
@@ -120,6 +133,7 @@ class EventoNeumaticoMapperTest {
         assertThat(mapper.toDTO((EventoCompra) null, auditores)).isNull();
         assertThat(mapper.toDTO((EventoAsignacion) null, auditores)).isNull();
         assertThat(mapper.toDTO((EventoDesasignacion) null, auditores)).isNull();
+        assertThat(mapper.toDTO((EventoStock) null, auditores)).isNull();
     }
 
     @Test
@@ -129,5 +143,6 @@ class EventoNeumaticoMapperTest {
         assertThat(mapper.toDTO(new EventoCompra(), auditores).tipo()).isEqualTo(TipoEventoNeumatico.COMPRA);
         assertThat(mapper.toDTO(new EventoAsignacion(), auditores).unidad()).isNull();
         assertThat(mapper.toDTO(new EventoDesasignacion(), auditores).posicion()).isNull();
+        assertThat(mapper.toDTO(new EventoStock(), auditores).centroAlmacenamiento()).isNull();
     }
 }

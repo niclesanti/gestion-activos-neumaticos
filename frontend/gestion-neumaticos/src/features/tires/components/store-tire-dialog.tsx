@@ -24,10 +24,16 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { TireDetail } from "@/features/tires/api/tires-api"
-import { useStorageCenters } from "@/features/tires/hooks/use-storage-centers"
+import { LoadMore } from "@/features/tires/components/load-more"
+import { useStorageCenterPages } from "@/features/tires/hooks/use-storage-center-pages"
 import { useStoreTire } from "@/features/tires/hooks/use-store-tire"
+import { formatAddress } from "@/lib/address"
 import { getHttpStatus } from "@/lib/api/client"
 import { notify } from "@/lib/toast"
+import { cn } from "@/lib/utils"
+
+/** Alto de la lista: cinco tarjetas (menos solo si la pantalla no da). */
+const LIST_HEIGHT = "h-[min(22rem,55svh)]"
 
 /**
  * Ingreso de un neumático a un centro de almacenamiento (HU-39). Si ya está en
@@ -47,21 +53,25 @@ export function StoreTireDialog({
   onRefreshTire: () => Promise<unknown>
 }) {
   const { t } = useTranslation("tires")
-  const centers = useStorageCenters()
+  const centers = useStorageCenterPages()
   const store = useStoreTire(tire.publicId)
   const [selected, setSelected] = React.useState<string | null>(null)
 
   const serial = tire.numeroSerie ?? t("list.noSerialNumber")
   const isInStock = tire.situacionOperativaVigente === "EN_STOCK"
   const currentName = isInStock ? tire.ubicacion.centroAlmacenamiento : null
-  const options = centers.data ?? []
-  // El nombre no es único: solo se deshabilita el centro actual si no hay otro igual.
-  const currentPublicId =
-    currentName !== null &&
-    options.filter((center) => center.nombre === currentName).length === 1
-      ? (options.find((center) => center.nombre === currentName)?.publicId ??
-        null)
-      : null
+  // Puede estar en una página todavía no cargada: se marca cuando aparece.
+  const currentPublicId = isInStock
+    ? tire.ubicacion.centroAlmacenamientoPublicId
+    : null
+  // Un alta entre dos páginas puede correr un centro y repetirlo.
+  const options = [
+    ...new Map(
+      centers.data?.pages
+        .flatMap((page) => page.content)
+        .map((center) => [center.publicId, center])
+    ).values(),
+  ]
 
   function handleOpenChange(next: boolean) {
     if (store.isPending) return
@@ -115,11 +125,15 @@ export function StoreTireDialog({
         </DialogHeader>
 
         {centers.isPending ? (
-          <div className="flex flex-col gap-2" aria-busy="true">
-            <Skeleton className="h-14 w-full rounded-2xl" />
-            <Skeleton className="h-14 w-full rounded-2xl" />
+          <div
+            className={cn("flex flex-col gap-2", LIST_HEIGHT)}
+            aria-busy="true"
+          >
+            {Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} className="h-16 w-full rounded-2xl" />
+            ))}
           </div>
-        ) : centers.isError ? (
+        ) : centers.isError && !centers.data ? (
           <Empty className="border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -151,42 +165,68 @@ export function StoreTireDialog({
             </EmptyHeader>
           </Empty>
         ) : (
-          <ScrollArea className="max-h-72">
-            <RadioGroup
-              aria-label={t("store.listLabel")}
-              value={selected}
-              onValueChange={(value) => setSelected(String(value))}
-              className="gap-2 pr-3"
-            >
-              {options.map((center) => {
-                const id = `store-center-${center.publicId}`
-                const isCurrent = center.publicId === currentPublicId
-                return (
-                  <label
-                    key={center.publicId}
-                    htmlFor={id}
-                    className="flex cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60 has-data-disabled:hover:bg-transparent"
-                  >
-                    <RadioGroupItem
-                      id={id}
-                      value={center.publicId}
-                      disabled={isCurrent || store.isPending}
-                    />
-                    <span className="min-w-0 flex-1 truncate text-sm">
-                      {center.nombre}
-                    </span>
-                    {isCurrent ? (
-                      <Badge variant="secondary">{t("store.current")}</Badge>
-                    ) : null}
-                    <Badge variant="outline" className="shrink-0">
-                      {t("store.stock", {
-                        count: center.cantidadNeumaticosEnStock,
-                      })}
-                    </Badge>
-                  </label>
-                )
-              })}
-            </RadioGroup>
+          <ScrollArea className={LIST_HEIGHT}>
+            <div className="flex flex-col gap-2 pr-3">
+              <RadioGroup
+                aria-label={t("store.listLabel")}
+                value={selected}
+                onValueChange={(value) => setSelected(String(value))}
+                className="gap-2"
+              >
+                {options.map((center) => {
+                  const id = `store-center-${center.publicId}`
+                  const isCurrent = center.publicId === currentPublicId
+                  const address = center.domicilio
+                    ? formatAddress(center.domicilio)
+                    : null
+                  return (
+                    <label
+                      key={center.publicId}
+                      htmlFor={id}
+                      className="flex h-16 cursor-pointer items-center gap-3 rounded-2xl border px-3 transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60 has-data-disabled:hover:bg-transparent"
+                    >
+                      <RadioGroupItem
+                        id={id}
+                        value={center.publicId}
+                        disabled={isCurrent || store.isPending}
+                      />
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="truncate text-sm">
+                          {center.nombre}
+                        </span>
+                        {address ? (
+                          <span
+                            className="truncate text-xs text-muted-foreground"
+                            title={address}
+                          >
+                            {address}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        {isCurrent ? (
+                          <Badge variant="secondary">
+                            {t("store.current")}
+                          </Badge>
+                        ) : null}
+                        <Badge variant="outline">
+                          {t("store.stock", {
+                            count: center.cantidadNeumaticosEnStock,
+                          })}
+                        </Badge>
+                      </span>
+                    </label>
+                  )
+                })}
+              </RadioGroup>
+              <LoadMore
+                hasNextPage={centers.hasNextPage}
+                isFetching={centers.isFetchingNextPage}
+                isError={centers.isFetchNextPageError}
+                errorMessage={t("store.loadMoreError")}
+                onLoadMore={() => void centers.fetchNextPage()}
+              />
+            </div>
           </ScrollArea>
         )}
 

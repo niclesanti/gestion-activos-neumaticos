@@ -10,3 +10,7 @@
 - [x] T8 — Acción "Ingresar a centro" en la ficha (habilitada/deshabilitada según situación) y `StoreTireDialog`. Archivos: `features/tires/components/*`. Cubre: CA10, CA11.
 - [x] T9 — Textos es/en. Archivos: `lib/i18n/locales/{es,en}/tires.json`. Cubre: CA10, CA11.
 - [x] T10 — Fila del `PUT` en 2.10. Archivos: `docs/Seguridad/seguridad.md`. Cubre: CA9.
+- [x] T11 — `publicId` del centro actual en la ficha y comparación por identificador en el diálogo. Archivos: `neumaticos/api/UbicacionOperativaDTO.java`, `almacenamiento/service/UbicacionCentroProveedor.java`, `features/tires/{api,components}/*`. Cubre: CA12.
+- [x] T12 — `GET /centros-almacenamiento?page=` paginado con domicilio, sin tocar el `GET` sin parámetros. Archivos: `almacenamiento/**`, `common/**`, tests, `docs/Seguridad/seguridad.md`. Cubre: CA12, CA13.
+- [x] T13 — Diálogo con alto fijo, scroll y "Mostrar más". Archivos: `features/tires/{api,hooks,components}/*`. Cubre: CA12, CA13.
+- [x] T14 — `ENVIO_STOCK` en el historial y refresco tras ingresar. Archivos: `trazabilidad/**`, `features/tires/{lib,hooks}/*`, i18n, tests. Cubre: CA14.

@@ -31,11 +31,11 @@ class UbicacionCentroProveedorTest {
     }
 
     @Test
-    void devuelveElNombreDelCentro() {
+    void devuelveNombreEIdentificadorDelCentro() {
         CentroAlmacenamiento centro = centroAlmacenamiento(centroAlmacenamientoRequest());
         when(centroRepository.findById(CENTRO_ID)).thenReturn(Optional.of(centro));
 
-        assertThat(proveedor.buscar(CENTRO_ID)).contains(UbicacionOperativaDTO.deCentro(centro.getNombre()));
+        assertThat(proveedor.buscar(CENTRO_ID)).contains(UbicacionOperativaDTO.deCentro(centro.getPublicId(), centro.getNombre()));
     }
 
     @Test

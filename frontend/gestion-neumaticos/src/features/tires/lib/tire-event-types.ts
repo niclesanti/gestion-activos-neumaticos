@@ -4,6 +4,7 @@ import {
   CircleArrowDown,
   CircleArrowUp,
   ShoppingCart,
+  Warehouse,
   type LucideIcon,
 } from "lucide-react"
 
@@ -77,6 +78,18 @@ const EVENT_TYPES: Record<string, TireEventType> = {
         required: true,
       },
       { labelKey: "history.fields.driver", value: event.conductor },
+    ],
+  },
+  ENVIO_STOCK: {
+    icon: Warehouse,
+    labelKey: "history.types.ENVIO_STOCK",
+    summary: (event) => event.centroAlmacenamiento,
+    rows: (event) => [
+      {
+        labelKey: "history.fields.storageCenter",
+        value: event.centroAlmacenamiento,
+        required: true,
+      },
     ],
   },
 }
