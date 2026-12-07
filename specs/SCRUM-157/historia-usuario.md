@@ -21,12 +21,18 @@ Precisiones verificables:
 - CA10: En la ficha del neumático, con permiso y si está "En espera" o "En stock", la acción "Ingresar a centro" abre un diálogo para elegir el centro de destino; nada se ejecuta hasta confirmar y cancelar no cambia nada. Al confirmar, la ficha muestra el nuevo centro y se notifica el éxito. [CA1, CA3]
 - CA11: Si el neumático está "Montado" o "En reparación", la acción no se puede ejecutar desde la ficha e indica que primero debe egresar de su situación actual. [CA2]
 
+Correcciones posteriores pedidas por el humano:
+
+- CA12: En el diálogo de ingreso, el centro donde está el neumático se identifica por su identificador (no por nombre): queda deshabilitado con "Actual" aunque haya otros con el mismo nombre, y cada tarjeta muestra el domicilio para distinguirlos. [CA3]
+- CA13: El diálogo muestra los centros paginados: alto para 5 tarjetas con scroll y "Mostrar más" si quedan páginas. El selector de centro de "Montar neumático" (HU-31) sigue ofreciendo todos los centros. [CA1, CA3]
+- CA14: El evento de ingreso a stock se ve en la pestaña "Historial" de la ficha, con el nombre del centro. [CA1, CA3]
+
 **Notas / Supuestos**:
 
 - "Disponible" (CA1) = situación "En espera": así quedan el neumático recién comprado (HU-11) y el recién desmontado (HU-32); el reingreso desde reparación es otra HU.
 - Base: HU-31/32 (montar/desmontar), HU-14 (ficha) y alta de centros, ya implementadas.
-- Fuera de alcance: egreso de un centro sin destino, consultar el historial (HU-33), página "Almacenamiento" con el inventario por centro, conductor que traslada el neumático, baja operativa.
-- Sin runner de tests en el frontend: CA9 (UI), CA10 y CA11 se verifican con lint + typecheck + build y prueba en navegador.
+- Fuera de alcance: egreso de un centro sin destino, página "Almacenamiento" con el inventario por centro, conductor que traslada el neumático, baja operativa. (La consulta del historial es HU-33; el evento de ingreso a stock ya se muestra ahí, ver CA14.)
+- Sin runner de tests en el frontend: CA9 (UI) y CA10 a CA14 (UI) se verifican con lint + typecheck + build y prueba en navegador.
 
 **Preguntas abiertas** (decide el humano):
 

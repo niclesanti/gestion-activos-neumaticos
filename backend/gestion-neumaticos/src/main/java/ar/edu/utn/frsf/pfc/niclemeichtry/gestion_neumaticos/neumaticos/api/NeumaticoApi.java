@@ -40,4 +40,15 @@ public interface NeumaticoApi {
      */
     NeumaticoMontajeDTO desmontar(Long id);
 
+    /**
+     * Id interno de un neumático activo (existe y no tiene baja lógica), para que otros módulos consulten
+     * sus datos por la referencia interna.
+     *
+     * @param publicId identificador público del neumático.
+     * @return el id interno.
+     * @throws ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException
+     *         si el neumático no existe o tiene baja lógica.
+     */
+    Long buscarIdActivoPorPublicId(UUID publicId);
+
 }

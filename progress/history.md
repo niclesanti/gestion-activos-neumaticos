@@ -55,8 +55,19 @@
 - **Resultado:** backend `mvn clean verify` en `[OK]` (854 tests, cobertura OK); `./verify.sh --frontend` en `[OK]` (lint, typecheck, build y `npm audit`); prueba en navegador y por API en verde (confirmación y cancelación, posición ya libre, Lector, evento y firma); reviewer aprobó (observaciones menores sin aplicar: `desmontarDelSlot` solo envuelve una llamada, y el diálogo queda abierto tras un 403).
 - **Referencias:** `specs/desasignar_neumatico_de_posicion/`, `progress/spec_desasignar_neumatico_de_posicion.md`, `progress/impl_desasignar_neumatico_de_posicion.md`, `progress/review_desasignar_neumatico_de_posicion.md`.
 
+## 2026-12-06 — HU-33 / SCRUM-154 Historial de trazabilidad de un neumático (Jira: "En revisión")
+- **Agentes:** leader, spec-author (2 ciclos: el humano pidió diferir CA5/CA6 y paginar con "Mostrar más"), implementer, reviewer (2 ciclos: el humano pidió badge "Último evento" y nuevo subtítulo de la ficha).
+- **Cambios:** `GET /api/v1/neumaticos/{publicId}/eventos` paginado (10/20, orden fijo), `V21` (lectura del historial + `usuarios.resolver_auditores` SECURITY DEFINER); pestaña "Historial" en la ficha con shadcn `trace` + `spinner`, `useInfiniteQuery` y "Mostrar más"; regla en `CLAUDE.md` para integrar al historial cada tipo de evento nuevo.
+- **Resultado:** `verify.sh` `[OK]` (2.ª vez tras `mvnw clean`: `target/` tenía clases Java 25 del IDE); navegador en verde (editor, lector, paginación con 13 eventos, vacío, EN, badge); sin probar mobile ni error de red. Reviewer aprobó.
+- **Referencias:** `specs/SCRUM-154/`, `progress/impl_SCRUM-154.md`, `progress/review_SCRUM-154.md`.
+
 ## 2026-12-06 — SCRUM-157 / HU-39 Registrar el ingreso de un neumático a un centro de almacenamiento (`En revisión`)
 - **Agentes:** leader, spec-author (el primer intento quedó bloqueado por la tarjeta sin descripción; se relanzó con los criterios del humano), implementer, reviewer (spec aprobado por el humano con las propuestas por defecto).
 - **Cambios:** `PUT /api/v1/neumaticos/{publicId}/centro-almacenamiento` (`EDITOR`, body `{centroPublicId}`, 200 + `NeumaticoDetalleDTO`; 409 no disponible / "De baja" / mismo centro, 404 centro). Ingreso y traslado entre centros son un único `ENVIO_STOCK` (solo guarda el destino); puerto `StockCentroAlmacenamiento.ingresarNeumatico` con bloqueo por id ascendente; evento `neumaticos.event.NeumaticoIngresadoAStock` → `EventoStock` en trazabilidad; migración `V21`. Frontend: acción `tires.store` (admin/editor), botón "Ingresar a centro" en la ficha y `StoreTireDialog`.
 - **Resultado:** frontend de `verify.sh` `[OK]`; backend con `mvn -B verify` (886 tests, cobertura OK) porque `./mvnw` no descarga Maven en esta máquina; reviewer `APPROVED`; el humano probó en el stack y funciona (la prueba con Claude in Chrome no estuvo disponible).
 - **Referencias:** `specs/SCRUM-157/`, `progress/impl_SCRUM-157.md`, `progress/review_SCRUM-157.md`.
+
+## 2026-12-07 — SCRUM-157 / SCRUM-154 Correcciones tras integrar develop (merge + prueba en navegador)
+- **Cambios:** historial migrado a `V22` (choque de `V21`: quien aplicó la vieja `V21__historial_neumaticos` debe recrear el volumen); centro actual por `publicId` y domicilio para homónimos; `GET /centros-almacenamiento?page=` y "Mostrar más" en el diálogo de ingreso; `ENVIO_STOCK` en el historial.
+- **Resultado:** `verify.sh` `[OK]`, navegador en verde (sin probar mobile). Pendiente: Swagger combina los dos `GET` del listado de centros.
+- **Referencias:** `progress/impl_merge_develop_SCRUM-157.md`, `progress/impl_correcciones_SCRUM-157.md`, `progress/review_correcciones_SCRUM-157.md`.

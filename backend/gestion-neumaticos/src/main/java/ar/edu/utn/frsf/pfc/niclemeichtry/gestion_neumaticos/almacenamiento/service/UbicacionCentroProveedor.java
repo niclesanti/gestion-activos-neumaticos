@@ -12,7 +12,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.Ubica
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/** Resuelve la ubicación de un neumático en stock: el nombre del centro de almacenamiento. */
+/** Resuelve la ubicación de un neumático en stock: nombre e identificador público del centro de almacenamiento. */
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -31,7 +31,7 @@ public class UbicacionCentroProveedor implements ProveedorUbicacionNeumatico {
         log.debug("Resolviendo la ubicación del centro de almacenamiento {}", centroId);
         // El centro dado de baja igual se nombra: indica dónde está el neumático.
         return centroRepository.findById(centroId)
-                .map(centro -> UbicacionOperativaDTO.deCentro(centro.getNombre()));
+                .map(centro -> UbicacionOperativaDTO.deCentro(centro.getPublicId(), centro.getNombre()));
     }
 
 }

@@ -1,6 +1,9 @@
 package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.service;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,6 +58,14 @@ public class DomicilioApiImpl implements DomicilioApi {
     public Optional<DomicilioResponseDTO> buscarDomicilio(Long id) {
         log.debug("Buscando domicilio {}", id);
         return domicilioRepository.findWithLocalidadById(id).map(domicilioMapper::toResponseDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, DomicilioResponseDTO> buscarDomicilios(Collection<Long> ids) {
+        log.debug("Buscando domicilios por lote: {} ids", ids.size());
+        return domicilioRepository.findWithLocalidadByIdIn(ids).stream()
+                .collect(Collectors.toMap(Domicilio::getId, domicilioMapper::toResponseDTO));
     }
 
     /*

@@ -21,6 +21,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.PaginacionConfig;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoListadoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.service.CentroAlmacenamientoService;
@@ -95,6 +96,26 @@ public class CentroAlmacenamientoController {
     })
     public ResponseEntity<List<CentroAlmacenamientoListadoDTO>> listar() {
         return ResponseEntity.ok(centroAlmacenamientoService.listarCentros());
+    }
+
+    /** Mismo recurso que {@link #listar()}: con el parámetro {@code page} la respuesta es paginada. */
+    @GetMapping(params = "page")
+    @PreAuthorize("hasRole('LECTOR')")
+    @Operation(
+            summary = "Listar centros de almacenamiento, paginados",
+            description = "Con el parámetro `page`, devuelve una página de centros activos con su cantidad de "
+                    + "neumáticos en stock y su domicilio. El orden es fijo (por nombre) y se ignora cualquier "
+                    + "`sort`. Tamaño de página 10 por defecto y 20 como máximo. Lo usa el ingreso de un neumático "
+                    + "a un centro (HU-39). Cualquier nivel de acceso.",
+            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de centros (puede estar vacía)"),
+            @ApiResponse(responseCode = "401", description = "Token ausente, inválido, expirado o revocado",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class)))
+    })
+    public ResponseEntity<Page<CentroAlmacenamientoOpcionDTO>> listarPaginado(
+            @ParameterObject @PageableDefault(size = PaginacionConfig.TAMANIO_PAGINA_POR_DEFECTO) Pageable pageable) {
+        return ResponseEntity.ok(centroAlmacenamientoService.listarCentrosPaginados(pageable));
     }
 
     @GetMapping("/auditoria")

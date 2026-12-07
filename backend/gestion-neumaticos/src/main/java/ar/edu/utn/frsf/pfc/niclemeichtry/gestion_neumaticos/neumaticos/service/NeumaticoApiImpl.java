@@ -41,6 +41,18 @@ public class NeumaticoApiImpl implements NeumaticoApi {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Long buscarIdActivoPorPublicId(UUID publicId) {
+        log.debug("Buscando el id interno del neumático activo {}", publicId);
+        return neumaticoRepository.findByPublicIdAndDeletedAtIsNull(publicId)
+                .map(Neumatico::getId)
+                .orElseThrow(() -> {
+                    log.warn("Neumático {} rechazado: no existe o está dado de baja", publicId);
+                    return new EntidadNoEncontradaException(NeumaticoServiceImpl.MENSAJE_NEUMATICO_INEXISTENTE);
+                });
+    }
+
+    @Override
     @Transactional
     public NeumaticoMontajeDTO montar(UUID publicId, Long slotId) {
         log.debug("Montando el neumático {} en el slot {}", publicId, slotId);

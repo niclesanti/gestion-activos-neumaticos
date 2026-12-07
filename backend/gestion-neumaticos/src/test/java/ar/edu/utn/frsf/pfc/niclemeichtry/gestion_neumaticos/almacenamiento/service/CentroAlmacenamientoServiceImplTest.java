@@ -2,6 +2,7 @@ package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.serv
 
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.centroAlmacenamiento;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.centroAlmacenamientoListado;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.centroAlmacenamientoOpcion;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.centroAlmacenamientoRequest;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilio;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilioRequest;
@@ -17,6 +18,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +39,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoRequestDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.entity.CentroAlmacenamiento;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.mapper.CentroAlmacenamientoMapper;
@@ -152,6 +155,23 @@ class CentroAlmacenamientoServiceImplTest {
         when(centroAlmacenamientoRepository.findAllByDeletedAtIsNullOrderByNombreAsc()).thenReturn(List.of(centro));
 
         assertThat(servicio.listarCentros()).containsExactly(centroAlmacenamientoListado(centro));
+    }
+
+    @Test
+    @DisplayName("paginado: orden fijo (nombre e id) aunque se pida otro, con stock y domicilio por lote")
+    void listaCentrosPaginados() {
+        CentroAlmacenamiento centro = centroAlmacenamiento(centroAlmacenamientoRequest());
+        DomicilioResponseDTO domicilio = domicilioResponse(domicilio(centroAlmacenamientoRequest().domicilio()));
+        PageRequest ordenado = PageRequest.of(1, 10, Sort.by("nombre", "id"));
+        when(centroAlmacenamientoRepository.findByDeletedAtIsNull(ordenado))
+                .thenReturn(new PageImpl<>(List.of(centro), ordenado, 11));
+        when(domicilioApi.buscarDomicilios(List.of(DOMICILIO_ID))).thenReturn(Map.of(DOMICILIO_ID, domicilio));
+
+        Page<CentroAlmacenamientoOpcionDTO> pagina = servicio.listarCentrosPaginados(
+                PageRequest.of(1, 10, Sort.by("cantidadNeumaticosEnStock").descending()));
+
+        assertThat(pagina.getContent()).containsExactly(centroAlmacenamientoOpcion(centro, domicilio));
+        assertThat(pagina.getTotalElements()).isEqualTo(11);
     }
 
     @Nested

@@ -163,7 +163,7 @@
     "openDetail": "Ver la ficha del neumático {{serial}}"
   },
   "detail": {
-    "description": "Datos técnicos, situación operativa y ubicación del neumático.",
+    "description": "Datos técnicos, trazabilidad, ubicación y situación operativa actual del neumático.",
     "data": {
       "title": "Datos técnicos",
       "serialNumber": "Número de serie",
@@ -187,7 +187,6 @@
       "unavailable": "Ubicación no disponible"
     },
     "actions": {
-      "history": "Ver historial",
       "location": "Ver ubicación",
       "comingSoon": "Próximamente",
       "store": "Ingresar a centro",
@@ -204,6 +203,10 @@
       "title": "No se pudo cargar la ficha",
       "description": "Revisá tu conexión e intentá de nuevo.",
       "retry": "Reintentar"
+    },
+    "tabs": {
+      "data": "Ficha",
+      "history": "Historial"
     }
   },
   "picker": {
@@ -228,7 +231,43 @@
       "description": "Probá con otro número de serie, otra pestaña u otro centro."
     }
   },
+  "loadMore": {
+    "button": "Mostrar más",
+    "loading": "Cargando…"
+  },
+  "history": {
+    "listLabel": "Eventos del neumático",
+    "empty": {
+      "title": "Todavía no hay eventos",
+      "description": "Cuando se compre, monte, desmonte o ingrese a un centro, va a aparecer acá."
+    },
+    "error": {
+      "title": "No se pudo cargar el historial",
+      "description": "Revisá tu conexión e intentá de nuevo."
+    },
+    "latest": "Último evento",
+    "loadMoreError": "No se pudieron cargar más eventos.",
+    "unknownUser": "Usuario desconocido",
+    "types": {
+      "COMPRA": "Compra",
+      "ASIGNACION": "Asignación",
+      "DESASIGNACION": "Desasignación",
+      "ENVIO_STOCK": "Ingreso a stock",
+      "generic": "Evento"
+    },
+    "fields": {
+      "supplier": "Proveedor",
+      "unit": "Unidad",
+      "position": "Posición",
+      "storageCenter": "Centro de almacenamiento",
+      "driver": "Conductor",
+      "comment": "Comentario",
+      "registeredBy": "Registrado por",
+      "date": "Fecha y hora"
+    }
+  },
   "store": {
+    "loadMoreError": "No se pudieron cargar más centros.",
     "title": "Ingresar {{serial}} a un centro",
     "description": "Elegí el centro de almacenamiento donde queda el neumático.",
     "currentLocation": "Hoy en: {{center}}. Elegí el centro al que lo trasladás.",

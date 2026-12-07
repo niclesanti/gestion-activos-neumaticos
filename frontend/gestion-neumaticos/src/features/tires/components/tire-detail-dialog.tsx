@@ -28,6 +28,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Tooltip,
   TooltipContent,
@@ -35,6 +36,7 @@ import {
 } from "@/components/ui/tooltip"
 import type { TireDetail } from "@/features/tires/api/tires-api"
 import { StoreTireDialog } from "@/features/tires/components/store-tire-dialog"
+import { TireHistory } from "@/features/tires/components/tire-history"
 import { useTire } from "@/features/tires/hooks/use-tire"
 import { canPerform, useAccessLevel } from "@/lib/access"
 import { getHttpStatus } from "@/lib/api/client"
@@ -60,6 +62,38 @@ export function TireDetailDialog({
   const [storeOpen, setStoreOpen] = React.useState(false)
   const title = data ? data.numeroSerie : serialNumber
   const canStore = data !== undefined && canPerform(accessLevel, "tires.store")
+  const detail = (
+    <>
+      {isPending ? (
+        <DetailSkeleton />
+      ) : isError ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <CircleDotIcon />
+            </EmptyMedia>
+            <EmptyTitle>
+              {getHttpStatus(error) === 404
+                ? t("detail.notFound.title")
+                : t("detail.error.title")}
+            </EmptyTitle>
+            <EmptyDescription>
+              {getHttpStatus(error) === 404
+                ? t("detail.notFound.description")
+                : t("detail.error.description")}
+            </EmptyDescription>
+          </EmptyHeader>
+          {getHttpStatus(error) === 404 ? null : (
+            <Button type="button" variant="outline" onClick={() => refetch()}>
+              {t("detail.error.retry")}
+            </Button>
+          )}
+        </Empty>
+      ) : (
+        <TireDetailContent tire={data} />
+      )}
+    </>
+  )
 
   return (
     <>
@@ -86,50 +120,15 @@ export function TireDetailDialog({
             </div>
             <DialogDescription>{t("detail.description")}</DialogDescription>
           </DialogHeader>
-          <ScrollArea className="flex min-h-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1">
-            <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
-              {isPending ? (
-                <DetailSkeleton />
-              ) : isError ? (
-                <Empty className="border">
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <CircleDotIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>
-                      {getHttpStatus(error) === 404
-                        ? t("detail.notFound.title")
-                        : t("detail.error.title")}
-                    </EmptyTitle>
-                    <EmptyDescription>
-                      {getHttpStatus(error) === 404
-                        ? t("detail.notFound.description")
-                        : t("detail.error.description")}
-                    </EmptyDescription>
-                  </EmptyHeader>
-                  {getHttpStatus(error) === 404 ? null : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => refetch()}
-                    >
-                      {t("detail.error.retry")}
-                    </Button>
-                  )}
-                </Empty>
-              ) : (
-                <TireDetailContent tire={data} />
-              )}
-            </div>
-          </ScrollArea>
+          {publicId !== null ? (
+            <TireDetailTabs key={publicId} publicId={publicId}>
+              {detail}
+            </TireDetailTabs>
+          ) : null}
           <DialogFooter className="border-t px-6 py-4">
             {canStore ? (
               <StoreAction tire={data} onOpen={() => setStoreOpen(true)} />
             ) : null}
-            <DisabledActionButton
-              label={t("detail.actions.history")}
-              reason={t("detail.actions.comingSoon")}
-            />
             <DisabledActionButton
               label={t("detail.actions.location")}
               reason={t("detail.actions.comingSoon")}
@@ -146,6 +145,47 @@ export function TireDetailDialog({
         />
       ) : null}
     </>
+  )
+}
+
+/**
+ * Pestañas de la ficha. Es un componente aparte con `key={publicId}` para que
+ * cada neumático abra siempre en "Ficha"; el historial solo consulta mientras
+ * su pestaña está activa (el panel inactivo no se monta).
+ */
+function TireDetailTabs({
+  publicId,
+  children,
+}: {
+  publicId: string
+  children: React.ReactNode
+}) {
+  const { t } = useTranslation("tires")
+  const [tab, setTab] = React.useState("data")
+
+  return (
+    <Tabs
+      value={tab}
+      onValueChange={setTab}
+      className="flex min-h-0 flex-1 flex-col gap-0"
+    >
+      <div className="px-6 pb-2">
+        <TabsList>
+          <TabsTrigger value="data">{t("detail.tabs.data")}</TabsTrigger>
+          <TabsTrigger value="history">{t("detail.tabs.history")}</TabsTrigger>
+        </TabsList>
+      </div>
+      <ScrollArea className="flex min-h-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1">
+        <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
+          <TabsContent value="data" className="flex flex-col gap-4">
+            {children}
+          </TabsContent>
+          <TabsContent value="history">
+            <TireHistory publicId={publicId} />
+          </TabsContent>
+        </div>
+      </ScrollArea>
+    </Tabs>
   )
 }
 
@@ -184,8 +224,8 @@ function StoreAction({
 }
 
 /**
- * Acción no disponible (historial: HU-33 y ubicación: HU-34 todavía no existen;
- * ingresar a un centro, hasta salir de la situación actual). El botón
+ * Acción no disponible (ubicación: HU-34 todavía no existe; ingresar a un
+ * centro, hasta salir de la situación actual). El botón
  * deshabilitado no recibe hover ni foco, por eso el tooltip cuelga de un
  * contenedor enfocable.
  */

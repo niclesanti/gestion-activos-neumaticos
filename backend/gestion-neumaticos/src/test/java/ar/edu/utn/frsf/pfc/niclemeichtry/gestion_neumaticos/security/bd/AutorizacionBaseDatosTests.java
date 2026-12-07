@@ -1062,14 +1062,38 @@ class AutorizacionBaseDatosTests {
 		}
 
 		@Test
-		@DisplayName("ningún rol de usuario escribe ni lee el historial")
-		void rolesDeUsuarioSinAcceso() {
+		@DisplayName("los tres roles leen el historial (HU-33), pero ninguno escribe")
+		void rolesDeUsuarioSoloLeen() {
+			owner.update(INSERTAR_COMPRA, 1L);
 			for (UUID usuario : List.of(admin, editor, lector)) {
 				autenticar(usuario, nivelDe(usuario));
-				permisoDenegado(() -> app.update(INSERTAR_COMPRA, 1L));
-				permisoDenegado(() -> app.queryForObject("SELECT count(*) FROM trazabilidad.eventos_neumatico",
-						Integer.class));
+				assertThat(app.queryForObject("SELECT count(*) FROM trazabilidad.eventos_neumatico", Integer.class))
+						.isOne();
+				permisoDenegado(() -> app.update(INSERTAR_COMPRA, 2L));
+				permisoDenegado(() -> app.update("UPDATE trazabilidad.eventos_neumatico SET usuario = 'x'"));
+				permisoDenegado(() -> app.update("DELETE FROM trazabilidad.eventos_neumatico"));
 			}
+		}
+
+		@Test
+		@DisplayName("sin sesión ni siquiera un rol de usuario lee: la política restrictiva exige autenticación")
+		void rolSinUsuarioNoLee() {
+			owner.update(INSERTAR_COMPRA, 1L);
+			Integer visibles = owner.execute((ConnectionCallback<Integer>) conexion -> {
+				conexion.setAutoCommit(false);
+				try (Statement statement = conexion.createStatement()) {
+					statement.execute("SET LOCAL ROLE gn_lector");
+					try (ResultSet resultado = statement
+							.executeQuery("SELECT count(*) FROM trazabilidad.eventos_neumatico")) {
+						resultado.next();
+						return resultado.getInt(1);
+					}
+				} finally {
+					conexion.rollback();
+				}
+			});
+
+			assertThat(visibles).isZero();
 		}
 
 		@Test
@@ -1106,6 +1130,48 @@ class AutorizacionBaseDatosTests {
 					VALUES ('ENVIO_STOCK', now(), 'usuario', 1, 1)"""))
 					.isInstanceOf(DataAccessException.class)
 					.hasStackTraceContaining("ck_eventos_neumatico_datos_compra");
+		}
+
+	}
+
+	@Nested
+	@DisplayName("usuarios.resolver_auditores (HU-33)")
+	class ResolverAuditores {
+
+		private static final String RESOLVER = """
+				SELECT public_id, nombre_usuario, nombre_apellido
+				FROM usuarios.resolver_auditores(ARRAY[?, ?, ?]::uuid[]) ORDER BY nombre_usuario""";
+
+		@Test
+		@DisplayName("los tres roles resuelven a todos los firmantes, aunque editor y lector no lean la tabla")
+		void todosResuelven() {
+			for (UUID usuario : List.of(admin, editor, lector)) {
+				autenticar(usuario, nivelDe(usuario));
+
+				List<String> nombres = app.query(RESOLVER, (fila, i) -> fila.getString("nombre_usuario"), admin,
+						editor, lector);
+
+				assertThat(nombres).containsExactly("admin", "editor", "lector");
+			}
+		}
+
+		@Test
+		@DisplayName("solo expone publicId, nombre de usuario y nombre y apellido")
+		void soloTresColumnas() {
+			autenticar(lector, NivelAcceso.ROLE_LECTOR);
+
+			assertThat(app.queryForList("""
+					SELECT p.parameter_name FROM information_schema.routines r
+					JOIN information_schema.parameters p ON p.specific_name = r.specific_name
+					WHERE r.routine_name = 'resolver_auditores' AND p.parameter_mode = 'OUT'
+					ORDER BY p.ordinal_position""", String.class))
+					.containsExactly("public_id", "nombre_usuario", "nombre_apellido");
+		}
+
+		@Test
+		@DisplayName("sin sesión (gn_app) no se puede ejecutar")
+		void sinSesionNoEjecuta() {
+			permisoDenegado(() -> app.queryForList(RESOLVER, admin, editor, lector));
 		}
 
 	}

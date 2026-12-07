@@ -7,11 +7,13 @@ import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFacto
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilio;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilioRequest;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilioResponse;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.centroAlmacenamientoOpcion;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoListadoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.dto.CentroAlmacenamientoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domain.entity.CentroAlmacenamiento;
@@ -68,6 +70,19 @@ class CentroAlmacenamientoMapperTest {
 
         assertThat(mapper.toListadoDTO(centro)).isEqualTo(centroAlmacenamientoListado(centro));
         assertThat(mapper.toListadoDTO(centro).cantidadNeumaticosEnStock()).isEqualTo(1);
+    }
+
+    @Test
+    void toOpcionDTOCopiaNombreStockYDomicilio() {
+        CentroAlmacenamiento centro = centroAlmacenamiento(centroAlmacenamientoRequest());
+        centro.agregarNeumaticoStock();
+        DomicilioResponseDTO domicilio = domicilioResponse(domicilio(centroAlmacenamientoRequest().domicilio()));
+
+        assertThat(mapper.toOpcionDTO(centro, domicilio))
+                .isEqualTo(centroAlmacenamientoOpcion(centro, domicilio));
+        assertThat(mapper.toOpcionDTO(null, null)).isNull();
+        assertThat(mapper.toOpcionDTO(new CentroAlmacenamiento(), null))
+                .isEqualTo(new CentroAlmacenamientoOpcionDTO(null, null, 0, null));
     }
 
     @Test

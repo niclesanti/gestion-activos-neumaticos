@@ -64,6 +64,26 @@ class NeumaticoApiImplTest {
     }
 
     @Test
+    @DisplayName("devuelve el id interno de un neumático activo por su publicId")
+    void buscaIdActivo() {
+        Neumatico neumatico = Neumatico.builder().id(10L).publicId(NEUMATICO_MONTADO_PUBLIC_ID).build();
+        when(neumaticoRepository.findByPublicIdAndDeletedAtIsNull(NEUMATICO_MONTADO_PUBLIC_ID))
+                .thenReturn(Optional.of(neumatico));
+
+        assertThat(api.buscarIdActivoPorPublicId(NEUMATICO_MONTADO_PUBLIC_ID)).isEqualTo(10L);
+    }
+
+    @Test
+    @DisplayName("un neumático inexistente o con baja lógica no tiene id activo: 404")
+    void idActivoInexistente() {
+        when(neumaticoRepository.findByPublicIdAndDeletedAtIsNull(NEUMATICO_MONTADO_PUBLIC_ID))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> api.buscarIdActivoPorPublicId(NEUMATICO_MONTADO_PUBLIC_ID))
+                .isInstanceOf(EntidadNoEncontradaException.class);
+    }
+
+    @Test
     @DisplayName("conserva como nulos el número de serie y el kilometraje no registrados")
     void datosNoRegistrados() {
         Neumatico neumatico = Neumatico.builder().id(11L).publicId(NEUMATICO_MONTADO_PUBLIC_ID)

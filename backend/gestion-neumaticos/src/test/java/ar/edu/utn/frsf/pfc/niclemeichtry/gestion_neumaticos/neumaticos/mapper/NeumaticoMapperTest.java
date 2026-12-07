@@ -5,6 +5,7 @@ import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFacto
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumaticoListado;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumaticoNuevoRequest;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumaticoResponse;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.CENTRO_ALMACENAMIENTO_PUBLIC_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
@@ -115,8 +116,8 @@ class NeumaticoMapperTest {
         assertThat(mapper.toDetalleDTO(new Neumatico(), null))
                 .isEqualTo(new NeumaticoDetalleDTO(null, null, null, null, null, null, null, null, null, null, null, null));
         assertThat(mapper.toDetalleDTO(Neumatico.builder().marca(new MarcaNeumatico()).build(), null).marca()).isNull();
-        assertThat(mapper.toDetalleDTO(null, UbicacionOperativaDTO.deCentro("Depósito")).ubicacion())
-                .isEqualTo(UbicacionOperativaDTO.deCentro("Depósito"));
+        assertThat(mapper.toDetalleDTO(null, UbicacionOperativaDTO.deCentro(CENTRO_ALMACENAMIENTO_PUBLIC_ID, "Depósito")).ubicacion())
+                .isEqualTo(UbicacionOperativaDTO.deCentro(CENTRO_ALMACENAMIENTO_PUBLIC_ID, "Depósito"));
     }
 
     @Test

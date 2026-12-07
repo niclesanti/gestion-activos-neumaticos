@@ -1,5 +1,7 @@
 package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.api;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -29,5 +31,13 @@ public interface DomicilioApi {
      * @return el domicilio con su localidad y provincia, o vacío si no existe.
      */
     Optional<DomicilioResponseDTO> buscarDomicilio(Long id);
+
+    /**
+     * Busca domicilios por lote de ids internos, en una sola consulta (para listados). Los ids inexistentes no
+     * figuran.
+     *
+     * @return mapa id interno a domicilio.
+     */
+    Map<Long, DomicilioResponseDTO> buscarDomicilios(Collection<Long> ids);
 
 }
