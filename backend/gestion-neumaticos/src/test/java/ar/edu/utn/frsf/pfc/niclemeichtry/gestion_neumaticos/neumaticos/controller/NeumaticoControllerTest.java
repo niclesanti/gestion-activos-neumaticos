@@ -1,6 +1,7 @@
 package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.controller;
 
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.CENTRO_ALMACENAMIENTO_PUBLIC_ID;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.ingresoCentroRequest;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumatico;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumaticoDetalle;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumaticoEn;
@@ -33,6 +34,7 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.response
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -68,6 +70,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.CorsConfig;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.PaginacionConfig;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadDuplicadaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.NeumaticoNoDisponibleException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.ParametroInvalidoException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.UbicacionOperativaDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.MarcaNeumaticoResponseDTO;
@@ -431,6 +434,129 @@ class NeumaticoControllerTest {
         @DisplayName("401 sin token")
         void sinToken() throws Exception {
             mockMvc.perform(get(MARCAS)).andExpect(status().isUnauthorized());
+        }
+
+    }
+
+    @Nested
+    @DisplayName("PUT /api/v1/neumaticos/{publicId}/centro-almacenamiento")
+    class IngresarACentro {
+
+        private static final String INGRESO = NEUMATICOS + "/{publicId}/centro-almacenamiento";
+
+        @ParameterizedTest
+        @ValueSource(strings = { "ROLE_EDITOR", "ROLE_ADMINISTRADOR" })
+        @DisplayName("CA5: 200 con la ficha actualizada; el usuario es el sub del token")
+        void ingresa(String nivel) throws Exception {
+            Neumatico neumatico = neumaticoEn(SituacionOperativa.EN_STOCK);
+            NeumaticoDetalleDTO detalle = new NeumaticoDetalleDTO(neumatico.getPublicId(), neumatico.getNumeroSerie(),
+                    "Fate", neumatico.getEstadoActual(), SituacionOperativa.EN_STOCK, 0f, 0f,
+                    neumatico.getTipoOrigen(), neumatico.getTipoActual(), 0, null,
+                    UbicacionOperativaDTO.deCentro("Depósito Norte"));
+            when(neumaticoService.ingresarACentro(neumatico.getPublicId(), CENTRO_ALMACENAMIENTO_PUBLIC_ID,
+                    USUARIO.toString())).thenReturn(detalle);
+
+            mockMvc.perform(put(INGRESO, neumatico.getPublicId()).with(usuario(nivel))
+                            .contentType(MediaType.APPLICATION_JSON).content(json(ingresoCentroRequest())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.publicId").value(neumatico.getPublicId().toString()))
+                    .andExpect(jsonPath("$.situacionOperativaVigente").value("EN_STOCK"))
+                    .andExpect(jsonPath("$.ubicacion.centroAlmacenamiento").value("Depósito Norte"))
+                    .andExpect(jsonPath("$.id").doesNotExist())
+                    .andDo(document("neumatico-ingresar-centro",
+                            preprocessRequest(prettyPrint()),
+                            preprocessResponse(prettyPrint()),
+                            pathParameters(parameterWithName("publicId").description("Identificador público del neumático")),
+                            requestFields(fieldWithPath("centroPublicId")
+                                    .description("Identificador público del centro de destino")),
+                            responseFields(
+                                    fieldWithPath("publicId").description("Identificador público"),
+                                    fieldWithPath("numeroSerie").description("Número de serie (puede ser null)").optional(),
+                                    fieldWithPath("marca").description("Nombre de la marca"),
+                                    fieldWithPath("estadoActual").description("Estado técnico"),
+                                    fieldWithPath("situacionOperativaVigente").description("EN_STOCK tras el ingreso"),
+                                    fieldWithPath("kilometrajeTotal").description("Kilometraje total (puede ser null)").optional(),
+                                    fieldWithPath("kilometrajeUltimaReparacion")
+                                            .description("Kilometraje desde la última reparación (puede ser null)").optional(),
+                                    fieldWithPath("tipoOrigen").description("Tipo de eje de origen"),
+                                    fieldWithPath("tipoActual").description("Tipo de eje actual"),
+                                    fieldWithPath("cantidadRecapados").description("Cantidad de recapados (puede ser null)").optional(),
+                                    fieldWithPath("comentario").description("Comentario (puede ser null)").optional(),
+                                    fieldWithPath("ubicacion").description("Ubicación operativa vigente"),
+                                    fieldWithPath("ubicacion.unidad").description("Patente de la unidad (si está montado)").optional(),
+                                    fieldWithPath("ubicacion.posicion").description("Código de la posición (si está montado)").optional(),
+                                    fieldWithPath("ubicacion.centroAlmacenamiento")
+                                            .description("Nombre del centro de destino").optional(),
+                                    fieldWithPath("ubicacion.servicioReparacion")
+                                            .description("Nombre del servicio (si está en reparación)").optional())));
+        }
+
+        @Test
+        @DisplayName("CA9: 403 para el lector, sin llegar al servicio")
+        void lectorNoIngresa() throws Exception {
+            mockMvc.perform(put(INGRESO, UUID.randomUUID()).with(usuario("ROLE_LECTOR"))
+                            .contentType(MediaType.APPLICATION_JSON).content(json(ingresoCentroRequest())))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.status").value(403));
+
+            verifyNoInteractions(neumaticoService);
+        }
+
+        @Test
+        @DisplayName("401 sin token")
+        void sinToken() throws Exception {
+            mockMvc.perform(put(INGRESO, UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+                            .content(json(ingresoCentroRequest())))
+                    .andExpect(status().isUnauthorized());
+
+            verifyNoInteractions(neumaticoService);
+        }
+
+        @Test
+        @DisplayName("400 si falta el centro, sin llegar al servicio")
+        void sinCentro() throws Exception {
+            mockMvc.perform(put(INGRESO, UUID.randomUUID()).with(usuario("ROLE_EDITOR"))
+                            .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(neumaticoService);
+        }
+
+        @Test
+        @DisplayName("400 si el identificador del neumático no es un UUID")
+        void identificadorInvalido() throws Exception {
+            mockMvc.perform(put(INGRESO, "no-es-uuid").with(usuario("ROLE_EDITOR"))
+                            .contentType(MediaType.APPLICATION_JSON).content(json(ingresoCentroRequest())))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(neumaticoService);
+        }
+
+        @Test
+        @DisplayName("404 si el neumático o el centro no existen")
+        void inexistente() throws Exception {
+            UUID publicId = UUID.randomUUID();
+            when(neumaticoService.ingresarACentro(eq(publicId), any(), anyString()))
+                    .thenThrow(new EntidadNoEncontradaException("El centro de almacenamiento indicado no existe"));
+
+            mockMvc.perform(put(INGRESO, publicId).with(usuario("ROLE_EDITOR"))
+                            .contentType(MediaType.APPLICATION_JSON).content(json(ingresoCentroRequest())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.message").value("El centro de almacenamiento indicado no existe"));
+        }
+
+        @Test
+        @DisplayName("CA7: 409 con ExceptionInfo si el neumático no está disponible")
+        void noDisponible() throws Exception {
+            UUID publicId = UUID.randomUUID();
+            when(neumaticoService.ingresarACentro(eq(publicId), any(), anyString()))
+                    .thenThrow(new NeumaticoNoDisponibleException("El neumático no está disponible"));
+
+            mockMvc.perform(put(INGRESO, publicId).with(usuario("ROLE_EDITOR"))
+                            .contentType(MediaType.APPLICATION_JSON).content(json(ingresoCentroRequest())))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.status").value(409))
+                    .andExpect(jsonPath("$.message").value("El neumático no está disponible"));
         }
 
     }

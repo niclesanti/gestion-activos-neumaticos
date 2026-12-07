@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,6 +28,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.Fil
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.RegistroAuditoriaDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.OpenApiConfig;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.ExceptionInfo;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.IngresoCentroRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.MarcaNeumaticoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoDetalleDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoListadoDTO;
@@ -140,6 +142,37 @@ public class NeumaticoController {
     })
     public ResponseEntity<NeumaticoDetalleDTO> obtenerDetalle(@PathVariable UUID publicId) {
         return ResponseEntity.ok(neumaticoService.obtenerDetalle(publicId));
+    }
+
+    @PutMapping("/{publicId}/centro-almacenamiento")
+    @PreAuthorize("hasRole('EDITOR')")
+    @Operation(
+            summary = "Ingresar un neumático a un centro de almacenamiento",
+            description = "Registra el ingreso del neumático al stock del centro indicado (HU-39): lo deja en "
+                    + "stock en ese centro, suma uno a su inventario y registra el evento de stock en la "
+                    + "trazabilidad. Sirve para un neumático en espera y para trasladar uno que ya está en "
+                    + "stock de otro centro (resta uno al de origen). Devuelve la ficha actualizada. Solo "
+                    + "editores y administradores.",
+            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Ficha del neumático ya en el centro"),
+            @ApiResponse(responseCode = "400", description = "Identificador inválido o centro no indicado",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class))),
+            @ApiResponse(responseCode = "401", description = "Token ausente, inválido, expirado o revocado",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class))),
+            @ApiResponse(responseCode = "403", description = "El usuario no es editor ni administrador",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class))),
+            @ApiResponse(responseCode = "404", description = "El neumático o el centro no existen, o tienen baja",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class))),
+            @ApiResponse(responseCode = "409", description = "El neumático está montado, en reparación o de baja, "
+                    + "o ya está en ese centro",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class)))
+    })
+    public ResponseEntity<NeumaticoDetalleDTO> ingresarACentro(@PathVariable UUID publicId,
+            @Valid @RequestBody IngresoCentroRequestDTO request,
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(neumaticoService.ingresarACentro(publicId, request.centroPublicId(),
+                jwt.getSubject()));
     }
 
     @GetMapping("/marcas")

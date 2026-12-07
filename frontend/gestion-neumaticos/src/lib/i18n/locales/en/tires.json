@@ -188,7 +188,12 @@
     },
     "actions": {
       "location": "View location",
-      "comingSoon": "Coming soon"
+      "comingSoon": "Coming soon",
+      "store": "Store in center",
+      "storeBlocked": {
+        "MONTADO": "Unmount it from the unit first",
+        "EN_REPARACION": "Check it back in from repair first"
+      }
     },
     "notFound": {
       "title": "The tire no longer exists",
@@ -255,6 +260,37 @@
       "comment": "Comment",
       "registeredBy": "Recorded by",
       "date": "Date and time"
+    }
+  },
+  "store": {
+    "title": "Store {{serial}} in a center",
+    "description": "Choose the storage center where the tire will be kept.",
+    "currentLocation": "Currently in: {{center}}. Choose the center to move it to.",
+    "listLabel": "Storage centers",
+    "current": "Current",
+    "stock": "{{count}} in stock",
+    "cancel": "Cancel",
+    "confirm": "Store",
+    "confirmMove": "Move",
+    "submitting": "Saving…",
+    "empty": {
+      "title": "There are no storage centers",
+      "description": "Register a center in Settings to be able to store tires."
+    },
+    "error": {
+      "title": "The centers could not be loaded",
+      "description": "Check your connection and try again."
+    },
+    "feedback": {
+      "stored": "Tire stored",
+      "moved": "Tire moved",
+      "description": "{{serial}} is now in {{center}}."
+    },
+    "errors": {
+      "conflict": "The tire can no longer be stored in that center. Check its current status.",
+      "notFound": "The tire or the center no longer exists. Choose another center.",
+      "forbidden": "You are not allowed to store tires in a center.",
+      "unexpected": "The tire could not be stored. Try again."
     }
   }
 }

@@ -26,7 +26,9 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.Reg
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.NormalizacionTexto;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadDuplicadaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.NeumaticoNoDisponibleException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.ParametroInvalidoException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.CentroStockDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.ProveedorUbicacionNeumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.StockCentroAlmacenamiento;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.TipoUbicacion;
@@ -43,6 +45,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.en
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.Neumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.SituacionOperativa;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.NeumaticoComprado;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.NeumaticoIngresadoAStock;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.mapper.NeumaticoMapper;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.repository.MarcaNeumaticoRepository;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.repository.NeumaticoRepository;
@@ -60,6 +63,7 @@ public class NeumaticoServiceImpl implements NeumaticoService {
     static final String MENSAJE_MARCA_INEXISTENTE = "La marca de neumático indicada no existe";
     static final String MENSAJE_PROVEEDOR_INEXISTENTE = "El proveedor indicado no existe";
     static final String MENSAJE_NEUMATICO_INEXISTENTE = "El neumático indicado no existe";
+    private static final String MENSAJE_CENTRO_INEXISTENTE = "El centro de almacenamiento indicado no existe";
 
     private final EnsambladorAuditoria ensamblador;
     private final NeumaticoRepository neumaticoRepository;
@@ -170,6 +174,45 @@ public class NeumaticoServiceImpl implements NeumaticoService {
         UbicacionOperativaDTO ubicacion = resolverUbicacion(neumatico);
         log.debug("Ficha del neumático {} armada (situación {})", publicId, neumatico.getSituacionOperativaVigente());
         return neumaticoMapper.toDetalleDTO(neumatico, ubicacion);
+    }
+
+    @Override
+    @Transactional
+    public NeumaticoDetalleDTO ingresarACentro(UUID publicId, UUID centroPublicId, String usuario) {
+        log.debug("Ingresando el neumático {} al centro {} (usuario {})", publicId, centroPublicId, usuario);
+        Neumatico neumatico = neumaticoRepository.findParaActualizarByPublicId(publicId)
+                .orElseThrow(() -> {
+                    log.warn("Ingreso rechazado: el neumático {} no existe o está dado de baja (usuario {})",
+                            publicId, usuario);
+                    return new EntidadNoEncontradaException(MENSAJE_NEUMATICO_INEXISTENTE);
+                });
+        if (!neumatico.estaDisponible()) {
+            log.warn("Ingreso rechazado: el neumático {} no está disponible (situación {}, estado {}, usuario {})",
+                    publicId, neumatico.getSituacionOperativaVigente(), neumatico.getEstadoActual(), usuario);
+            throw new NeumaticoNoDisponibleException(
+                    "El neumático no está disponible para ingresar a un centro: tiene que estar en stock o en espera");
+        }
+        Long destinoId = stockCentroAlmacenamiento.buscarIdPorPublicId(centroPublicId)
+                .orElseThrow(() -> {
+                    log.warn("Ingreso rechazado: el centro {} no existe (usuario {})", centroPublicId, usuario);
+                    return new EntidadNoEncontradaException(MENSAJE_CENTRO_INEXISTENTE);
+                });
+        Long origenId = neumatico.getSituacionOperativaVigente() == SituacionOperativa.EN_STOCK
+                ? neumatico.getCentroAlmacenamientoId()
+                : null;
+        if (destinoId.equals(origenId)) {
+            log.warn("Ingreso rechazado: el neumático {} ya está en el centro {} (usuario {})", publicId,
+                    centroPublicId, usuario);
+            throw new NeumaticoNoDisponibleException("El neumático ya está en ese centro de almacenamiento");
+        }
+        CentroStockDTO destino = stockCentroAlmacenamiento.ingresarNeumatico(destinoId, origenId);
+        neumatico.ingresarAStock(destino.id());
+        neumatico = neumaticoRepository.saveAndFlush(neumatico);
+        eventPublisher.publishEvent(new NeumaticoIngresadoAStock(neumatico.getId(), neumatico.getNumeroSerie(),
+                destino.id(), destino.nombre(), usuario, Instant.now()));
+        log.info("Neumático {} ingresado al centro {} por {} (origen {})", publicId, centroPublicId, usuario,
+                origenId);
+        return neumaticoMapper.toDetalleDTO(neumatico, resolverUbicacion(neumatico));
     }
 
     @Override

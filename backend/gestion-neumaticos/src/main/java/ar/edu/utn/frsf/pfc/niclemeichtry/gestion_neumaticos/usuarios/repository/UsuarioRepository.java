@@ -32,7 +32,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
 
     /**
      * Usuarios que firmaron operaciones, por lote. Editor y lector solo leen su propia fila de la tabla, así
-     * que usa la función {@code SECURITY DEFINER} de V21__historial_neumaticos.sql, que expone solo el
+     * que usa la función {@code SECURITY DEFINER} de V22__historial_neumaticos.sql, que expone solo el
      * nombre de usuario y el nombre y apellido.
      */
     @Query(value = """

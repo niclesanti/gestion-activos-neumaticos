@@ -1,6 +1,6 @@
-import { useState } from "react"
+import * as React from "react"
 
-import { ChevronDownIcon, CircleDotIcon } from "lucide-react"
+import { ChevronDownIcon, CircleDotIcon, WarehouseIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Badge } from "@/components/ui/badge"
@@ -35,8 +35,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import type { TireDetail } from "@/features/tires/api/tires-api"
+import { StoreTireDialog } from "@/features/tires/components/store-tire-dialog"
 import { TireHistory } from "@/features/tires/components/tire-history"
 import { useTire } from "@/features/tires/hooks/use-tire"
+import { canPerform, useAccessLevel } from "@/lib/access"
 import { getHttpStatus } from "@/lib/api/client"
 
 /**
@@ -56,7 +58,10 @@ export function TireDetailDialog({
 }) {
   const { t } = useTranslation("tires")
   const { data, isPending, isError, error, refetch } = useTire(publicId)
+  const accessLevel = useAccessLevel()
+  const [storeOpen, setStoreOpen] = React.useState(false)
   const title = data ? data.numeroSerie : serialNumber
+  const canStore = data !== undefined && canPerform(accessLevel, "tires.store")
   const detail = (
     <>
       {isPending ? (
@@ -91,39 +96,55 @@ export function TireDetailDialog({
   )
 
   return (
-    <Dialog
-      open={publicId !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-    >
-      <DialogContent className="flex max-h-[calc(100dvh-4rem)] flex-col gap-0 p-0 sm:max-w-xl">
-        <DialogHeader className="px-6 pt-6 pb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <DialogTitle>{title ?? t("list.noSerialNumber")}</DialogTitle>
-            {data ? (
-              <>
-                <Badge variant="outline">
-                  {t(`status.${data.estadoActual}`)}
-                </Badge>
-                <Badge variant="secondary">
-                  {t(`situation.${data.situacionOperativaVigente}`)}
-                </Badge>
-              </>
+    <>
+      <Dialog
+        open={publicId !== null}
+        onOpenChange={(open) => {
+          if (!open) onClose()
+        }}
+      >
+        <DialogContent className="flex max-h-[calc(100dvh-4rem)] flex-col gap-0 p-0 sm:max-w-xl">
+          <DialogHeader className="px-6 pt-6 pb-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <DialogTitle>{title ?? t("list.noSerialNumber")}</DialogTitle>
+              {data ? (
+                <>
+                  <Badge variant="outline">
+                    {t(`status.${data.estadoActual}`)}
+                  </Badge>
+                  <Badge variant="secondary">
+                    {t(`situation.${data.situacionOperativaVigente}`)}
+                  </Badge>
+                </>
+              ) : null}
+            </div>
+            <DialogDescription>{t("detail.description")}</DialogDescription>
+          </DialogHeader>
+          {publicId !== null ? (
+            <TireDetailTabs key={publicId} publicId={publicId}>
+              {detail}
+            </TireDetailTabs>
+          ) : null}
+          <DialogFooter className="border-t px-6 py-4">
+            {canStore ? (
+              <StoreAction tire={data} onOpen={() => setStoreOpen(true)} />
             ) : null}
-          </div>
-          <DialogDescription>{t("detail.description")}</DialogDescription>
-        </DialogHeader>
-        {publicId !== null ? (
-          <TireDetailTabs key={publicId} publicId={publicId}>
-            {detail}
-          </TireDetailTabs>
-        ) : null}
-        <DialogFooter className="border-t px-6 py-4">
-          <ComingSoonButton label={t("detail.actions.location")} />
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            <DisabledActionButton
+              label={t("detail.actions.location")}
+              reason={t("detail.actions.comingSoon")}
+            />
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {canStore ? (
+        <StoreTireDialog
+          tire={data}
+          open={storeOpen}
+          onOpenChange={setStoreOpen}
+          onRefreshTire={refetch}
+        />
+      ) : null}
+    </>
   )
 }
 
@@ -140,7 +161,7 @@ function TireDetailTabs({
   children: React.ReactNode
 }) {
   const { t } = useTranslation("tires")
-  const [tab, setTab] = useState("data")
+  const [tab, setTab] = React.useState("data")
 
   return (
     <Tabs
@@ -169,13 +190,52 @@ function TireDetailTabs({
 }
 
 /**
- * Acción que todavía no existe (ubicación: HU-34). El botón
+ * Ingresar a un centro (HU-39): disponible si el neumático está en espera o en
+ * stock (en stock lo traslada). Montado o en reparación primero tiene que salir
+ * de esa situación; de baja no admite la acción.
+ */
+function StoreAction({
+  tire,
+  onOpen,
+}: {
+  tire: TireDetail
+  onOpen: () => void
+}) {
+  const { t } = useTranslation("tires")
+  const situation = tire.situacionOperativaVigente
+
+  if (tire.estadoActual === "DE_BAJA" || situation === "DE_BAJA") {
+    return null
+  }
+  if (situation === "MONTADO" || situation === "EN_REPARACION") {
+    return (
+      <DisabledActionButton
+        label={t("detail.actions.store")}
+        reason={t(`detail.actions.storeBlocked.${situation}`)}
+      />
+    )
+  }
+  return (
+    <Button type="button" onClick={onOpen}>
+      <WarehouseIcon data-icon="inline-start" />
+      {t("detail.actions.store")}
+    </Button>
+  )
+}
+
+/**
+ * Acción no disponible (ubicación: HU-34 todavía no existe; ingresar a un
+ * centro, hasta salir de la situación actual). El botón
  * deshabilitado no recibe hover ni foco, por eso el tooltip cuelga de un
  * contenedor enfocable.
  */
-function ComingSoonButton({ label }: { label: string }) {
-  const { t } = useTranslation("tires")
-
+function DisabledActionButton({
+  label,
+  reason,
+}: {
+  label: string
+  reason: string
+}) {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -186,7 +246,7 @@ function ComingSoonButton({ label }: { label: string }) {
           {label}
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{t("detail.actions.comingSoon")}</TooltipContent>
+      <TooltipContent>{reason}</TooltipContent>
     </Tooltip>
   )
 }

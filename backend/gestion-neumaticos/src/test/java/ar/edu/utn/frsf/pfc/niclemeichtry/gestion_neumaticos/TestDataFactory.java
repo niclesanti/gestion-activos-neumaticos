@@ -40,6 +40,8 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dt
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.EstadoNeumatico;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.CentroStockDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.IngresoCentroRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoMontadoDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoMontajeDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.UbicacionOperativaDTO;
@@ -323,6 +325,18 @@ public final class TestDataFactory {
 				neumatico.getSituacionOperativaVigente(), neumatico.getKilometrajeTotal(),
 				neumatico.getKilometrajeUltimaReparacion(), neumatico.getTipoOrigen(), neumatico.getTipoActual(),
 				neumatico.getCantidadRecapados(), neumatico.getComentario(), UbicacionOperativaDTO.vacia());
+	}
+
+	/** Id interno y nombre del centro de destino de un ingreso a stock (HU-39). */
+	public static final Long CENTRO_DESTINO_ID = 20L;
+	public static final String CENTRO_DESTINO_NOMBRE = "Depósito Norte";
+
+	public static IngresoCentroRequestDTO ingresoCentroRequest() {
+		return new IngresoCentroRequestDTO(CENTRO_ALMACENAMIENTO_PUBLIC_ID);
+	}
+
+	public static CentroStockDTO centroStockDestino() {
+		return new CentroStockDTO(CENTRO_DESTINO_ID, CENTRO_DESTINO_NOMBRE);
 	}
 
 	// Conductores
