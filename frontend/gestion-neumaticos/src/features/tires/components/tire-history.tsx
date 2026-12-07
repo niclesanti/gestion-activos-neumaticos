@@ -4,6 +4,7 @@ import { HistoryIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -103,7 +104,11 @@ export function TireHistory({ publicId }: { publicId: string }) {
     <div className="flex flex-col gap-4">
       <Trace aria-label={t("history.listLabel")}>
         {events.map((event, index) => (
-          <TireEventItem key={`${event.fecha}-${index}`} event={event} />
+          <TireEventItem
+            key={`${event.fecha}-${index}`}
+            event={event}
+            isLatest={index === 0}
+          />
         ))}
       </Trace>
       {isFetchNextPageError ? (
@@ -145,7 +150,13 @@ export function TireHistory({ publicId }: { publicId: string }) {
   )
 }
 
-function TireEventItem({ event }: { event: TireEvent }) {
+function TireEventItem({
+  event,
+  isLatest,
+}: {
+  event: TireEvent
+  isLatest: boolean
+}) {
   const { t, i18n } = useTranslation("tires")
   const locale = i18n.language.startsWith("en") ? enUS : es
   const type = getTireEventType(event.tipo)
@@ -173,6 +184,9 @@ function TireEventItem({ event }: { event: TireEvent }) {
             {summary ? ` · ${summary}` : null}
           </TraceTitle>
           <TraceDescription>{format(date, "P", { locale })}</TraceDescription>
+          {isLatest ? (
+            <Badge variant="secondary">{t("history.latest")}</Badge>
+          ) : null}
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent>

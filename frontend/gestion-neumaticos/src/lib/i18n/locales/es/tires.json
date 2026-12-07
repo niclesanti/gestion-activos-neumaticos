@@ -163,7 +163,7 @@
     "openDetail": "Ver la ficha del neumático {{serial}}"
   },
   "detail": {
-    "description": "Datos técnicos, situación operativa y ubicación del neumático.",
+    "description": "Datos técnicos, trazabilidad, ubicación y situación operativa actual del neumático.",
     "data": {
       "title": "Datos técnicos",
       "serialNumber": "Número de serie",
@@ -236,6 +236,7 @@
       "title": "No se pudo cargar el historial",
       "description": "Revisá tu conexión e intentá de nuevo."
     },
+    "latest": "Último evento",
     "loadMore": "Mostrar más",
     "loadingMore": "Cargando…",
     "loadMoreError": "No se pudieron cargar más eventos.",

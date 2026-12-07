@@ -12,6 +12,8 @@ Controlador en `trazabilidad` (dueño de los datos). Resuelve `publicId` → id 
 
 Cada evento es un `TraceCollapsible` dentro de `Trace`: `TraceIcon`, `TraceTitle` = etiqueta + resumen, `TraceDescription` = fecha corta (`date-fns`, locale de i18n). Contenido desplegado: `dl` con los datos del tipo, conductor solo si viene, comentario, "Registrado por" (nombre y apellido o "Usuario desconocido") y fecha/hora completa. En mobile el diálogo va a ancho completo; el título trunca y la fecha corta siempre se ve.
 
+El evento más reciente (índice 0 de la primera página) lleva un `Badge` "Último evento" en su línea; los de "Mostrar más" no.
+
 **Extensibilidad**: un único mapa `tipo → { ícono, etiqueta i18n, resumen(evento), filas de detalle }` en `features/tires/lib/tire-event-types.ts`; hoy compra (`ShoppingCart`), asignación (`CircleArrowDown`) y desasignación (`CircleArrowUp`). Un tipo desconocido usa el fallback genérico (`Circle`, etiqueta "Evento", sin resumen) y muestra igual auditoría y comentario.
 
 **Agregar un tipo de evento** (lo hace cada HU que lo registre): backend, subtipo de `EventoNeumatico` con sus columnas y CHECK en su migración, campos en `EventoNeumaticoDTO` y su mapeo en `EventoNeumaticoMapper`; frontend, campos en el tipo TS, una entrada en el mapa e i18n `history.types.*` (es/en); tests, mapeo del subtipo e integración del historial con ese tipo.

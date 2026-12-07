@@ -17,6 +17,8 @@ Frontend
 - Mapa único `features/tires/lib/tire-event-types.ts` (tipo -> ícono, etiqueta, resumen, filas) con fallback genérico.
 - i18n es/en (`detail.tabs.*`, `history.*`).
 
+- Ajustes del humano: `Badge` "Último evento" solo en el evento más reciente (no se repite al cargar más), subtítulo de la ficha actualizado (es/en) y comentario de `TireEventRow` reubicado.
+
 CA5 y CA6 diferidos (decisión del humano); el historial queda preparado para sumar tipos.
 
 ## Trazabilidad
@@ -34,6 +36,7 @@ Stack en `http://localhost:3000`; usuarios de seed `victoria.administrador` / `v
 1. Ruta `/tires`. Preparar eventos: como editor, registrar un neumático NUEVO con proveedor (genera la compra) y montarlo en una posición de una unidad (con y sin conductor) y luego reemplazarlo/desmontarlo (HU-31) para tener asignación y desasignación. Los eventos se registran de forma asíncrona (esperar un instante).
 2. Abrir la ficha del neumático: aparecen las pestañas "Ficha" (abre por defecto) e "Historial"; el footer solo tiene "Ver ubicación" deshabilitado.
 3. Pestaña "Historial" (CA1): skeleton al cargar y luego eventos del más reciente al más antiguo, cada uno con ícono, etiqueta + resumen y fecha corta. Con más de 10 eventos aparece "Mostrar más" (ancho completo); al pulsarlo se deshabilita con spinner y "Cargando…" y se suman los siguientes sin perder los ya cargados; desaparece en la última página.
+3b. Solo el primer evento (el más reciente) muestra el badge "Último evento"; tras "Mostrar más" los nuevos no lo tienen. El subtítulo de la ficha dice "Datos técnicos, trazabilidad, ubicación y situación operativa actual del neumático."
 4. Desplegar cada evento: compra muestra Proveedor (CA2); asignación muestra Unidad, Posición y Conductor solo si lo hubo (CA3); desasignación Unidad y Posición (CA4). Todos muestran "Registrado por" (nombre y apellido) y fecha y hora completas (CA7), y el comentario si existe.
 5. Neumático sin eventos: estado vacío. Cambiar a EN y volver: textos en inglés.
 6. Repetir como `victoria.lector` y `victoria.editor`: la pestaña Historial funciona con los tres roles y el nombre de quien registró se ve (no "Usuario desconocido"). No hay acción de escritura en esta HU, por lo que ningún rol debe quedar sin ver el historial.
@@ -61,3 +64,8 @@ Leader, 2026-12-06, `docker compose up -d --build`, Chrome (desktop 1366 px). Re
 - Consola sin errores.
 - Observación (no defecto): el eje vertical de `Trace` solo se dibuja en el contenido desplegado de cada evento, no une los íconos entre eventos (es el diseño del componente).
 - No probado: vista mobile, estado de error de red.
+
+### Ajustes tras la revisión humana (badge, subtítulo)
+
+- verify.sh: [OK] (leader, 2026-12-06; requirió `mvnw clean` porque `target/` tenía clases compiladas con Java 25 por el IDE).
+- Navegador (editor, `AB-MW6M8G3E-1`): subtítulo "Datos técnicos, trazabilidad, ubicación y situación operativa actual del neumático."; badge "Último evento" solo en el evento más reciente. OK.

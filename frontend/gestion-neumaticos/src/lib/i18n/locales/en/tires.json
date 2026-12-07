@@ -163,7 +163,7 @@
     "openDetail": "View details of tire {{serial}}"
   },
   "detail": {
-    "description": "Technical data, operational situation and location of the tire.",
+    "description": "Technical data, traceability, location and current operational situation of the tire.",
     "data": {
       "title": "Technical data",
       "serialNumber": "Serial number",
@@ -236,6 +236,7 @@
       "title": "The history could not be loaded",
       "description": "Check your connection and try again."
     },
+    "latest": "Latest event",
     "loadMore": "Show more",
     "loadingMore": "Loading…",
     "loadMoreError": "More events could not be loaded.",

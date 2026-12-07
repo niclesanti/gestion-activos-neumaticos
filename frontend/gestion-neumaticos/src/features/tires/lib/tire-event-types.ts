@@ -9,10 +9,10 @@ import {
 
 import type { TireEvent } from "@/features/tires/api/tires-api"
 
-/** Fila del detalle de un evento; sin valor se omite salvo que sea `required`. */
 /** Clave de traducción válida del namespace `tires`. */
 type TiresKey = ParseKeys<"tires">
 
+/** Fila del detalle de un evento; sin valor se omite salvo que sea `required`. */
 export type TireEventRow = {
   labelKey: TiresKey
   value: string | null
