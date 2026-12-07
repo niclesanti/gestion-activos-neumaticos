@@ -5,6 +5,7 @@ import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFacto
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.centroAlmacenamientoRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -14,6 +15,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -22,6 +24,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.domai
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.almacenamiento.repository.CentroAlmacenamientoRepository;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.OperacionNoPermitidaException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.CentroStockDTO;
 
 @ExtendWith(MockitoExtension.class)
 class StockCentroAlmacenamientoImplTest {
@@ -71,6 +74,86 @@ class StockCentroAlmacenamientoImplTest {
 
         assertThatThrownBy(() -> stock.retirarNeumatico(9L)).isInstanceOf(EntidadNoEncontradaException.class);
         assertThatThrownBy(() -> stock.retirarNeumatico(1L)).isInstanceOf(OperacionNoPermitidaException.class);
+    }
+
+    private CentroAlmacenamiento centro(Long id, int stock) {
+        CentroAlmacenamiento centro = centroAlmacenamiento(centroAlmacenamientoRequest());
+        centro.setId(id);
+        for (int i = 0; i < stock; i++) {
+            centro.agregarNeumaticoStock();
+        }
+        return centro;
+    }
+
+    @Test
+    @DisplayName("CA5: ingresar sin origen suma uno al destino y devuelve su id y nombre")
+    void ingresaSinOrigen() {
+        CentroAlmacenamiento destino = centro(20L, 2);
+        when(centroRepository.findParaActualizarById(20L)).thenReturn(Optional.of(destino));
+
+        CentroStockDTO resultado = stock.ingresarNeumatico(20L, null);
+
+        assertThat(destino.getCantidadNeumaticosEnStock()).isEqualTo(3);
+        assertThat(resultado).isEqualTo(new CentroStockDTO(20L, "Depósito Central"));
+    }
+
+    @Test
+    @DisplayName("CA8: trasladar resta uno al origen y suma uno al destino, bloqueando primero el de menor id")
+    void trasladaEntreCentros() {
+        CentroAlmacenamiento origen = centro(30L, 1);
+        CentroAlmacenamiento destino = centro(20L, 0);
+        when(centroRepository.findParaActualizarById(30L)).thenReturn(Optional.of(origen));
+        when(centroRepository.findParaActualizarById(20L)).thenReturn(Optional.of(destino));
+
+        stock.ingresarNeumatico(20L, 30L);
+
+        assertThat(origen.getCantidadNeumaticosEnStock()).isZero();
+        assertThat(destino.getCantidadNeumaticosEnStock()).isEqualTo(1);
+        InOrder orden = inOrder(centroRepository);
+        orden.verify(centroRepository).findParaActualizarById(20L);
+        orden.verify(centroRepository).findParaActualizarById(30L);
+    }
+
+    @Test
+    @DisplayName("el orden de bloqueo es por id aunque el origen tenga el id menor")
+    void bloqueaPorIdAscendente() {
+        CentroAlmacenamiento origen = centro(5L, 1);
+        CentroAlmacenamiento destino = centro(20L, 0);
+        when(centroRepository.findParaActualizarById(5L)).thenReturn(Optional.of(origen));
+        when(centroRepository.findParaActualizarById(20L)).thenReturn(Optional.of(destino));
+
+        stock.ingresarNeumatico(20L, 5L);
+
+        InOrder orden = inOrder(centroRepository);
+        orden.verify(centroRepository).findParaActualizarById(5L);
+        orden.verify(centroRepository).findParaActualizarById(20L);
+    }
+
+    @Test
+    @DisplayName("destino u origen inexistentes: 404; destino con baja lógica: 404 sin sumar")
+    void ingresoRechazado() {
+        CentroAlmacenamiento conBaja = centro(20L, 0);
+        conBaja.darDeBaja(java.util.UUID.randomUUID(), java.time.Instant.now());
+        when(centroRepository.findParaActualizarById(9L)).thenReturn(Optional.empty());
+        when(centroRepository.findParaActualizarById(20L)).thenReturn(Optional.of(conBaja));
+
+        assertThatThrownBy(() -> stock.ingresarNeumatico(9L, null)).isInstanceOf(EntidadNoEncontradaException.class);
+        assertThatThrownBy(() -> stock.ingresarNeumatico(20L, 9L)).isInstanceOf(EntidadNoEncontradaException.class);
+        assertThatThrownBy(() -> stock.ingresarNeumatico(20L, null)).isInstanceOf(EntidadNoEncontradaException.class);
+        assertThat(conBaja.getCantidadNeumaticosEnStock()).isZero();
+    }
+
+    @Test
+    @DisplayName("un origen sin stock no queda negativo: 409/rechazo y el destino no suma")
+    void origenSinStock() {
+        CentroAlmacenamiento origen = centro(30L, 0);
+        CentroAlmacenamiento destino = centro(20L, 0);
+        when(centroRepository.findParaActualizarById(30L)).thenReturn(Optional.of(origen));
+        when(centroRepository.findParaActualizarById(20L)).thenReturn(Optional.of(destino));
+
+        assertThatThrownBy(() -> stock.ingresarNeumatico(20L, 30L)).isInstanceOf(OperacionNoPermitidaException.class);
+
+        assertThat(destino.getCantidadNeumaticosEnStock()).isZero();
     }
 
     @Test

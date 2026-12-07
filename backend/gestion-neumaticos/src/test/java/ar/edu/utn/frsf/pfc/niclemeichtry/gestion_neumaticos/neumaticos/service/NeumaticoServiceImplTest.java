@@ -1,6 +1,10 @@
 package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.service;
 
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.CENTRO_ALMACENAMIENTO_PUBLIC_ID;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.CENTRO_DESTINO_ID;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.CENTRO_DESTINO_NOMBRE;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.CENTRO_ID;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.centroStockDestino;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.MARCA_ID;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.PROVEEDOR_PUBLIC_ID;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.SERVICIO_ID;
@@ -43,6 +47,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadDuplicadaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.NeumaticoNoDisponibleException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.NeumaticoIngresadoAStock;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.ProveedorUbicacionNeumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.StockCentroAlmacenamiento;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.TipoUbicacion;
@@ -481,6 +487,147 @@ class NeumaticoServiceImplTest {
                     .isInstanceOf(EntidadNoEncontradaException.class)
                     .hasMessage(NeumaticoServiceImpl.MENSAJE_NEUMATICO_INEXISTENTE);
             sinConsultar(proveedorUnidad, proveedorCentro, proveedorServicio);
+        }
+    }
+
+    @Nested
+    @DisplayName("ingresarACentro")
+    class IngresarACentro {
+
+        @BeforeEach
+        void ubicacionDelDestino() {
+            lenient().when(proveedorCentro.tipo()).thenReturn(TipoUbicacion.CENTRO_ALMACENAMIENTO);
+            lenient().when(proveedorCentro.buscar(CENTRO_DESTINO_ID))
+                    .thenReturn(Optional.of(UbicacionOperativaDTO.deCentro(CENTRO_DESTINO_NOMBRE)));
+        }
+
+        private Neumatico bloqueado(Neumatico neumatico) {
+            when(neumaticoRepository.findParaActualizarByPublicId(neumatico.getPublicId()))
+                    .thenReturn(Optional.of(neumatico));
+            return neumatico;
+        }
+
+        private void destinoExiste() {
+            when(stockCentroAlmacenamiento.buscarIdPorPublicId(CENTRO_ALMACENAMIENTO_PUBLIC_ID))
+                    .thenReturn(Optional.of(CENTRO_DESTINO_ID));
+        }
+
+        private void guardaLoRecibido() {
+            when(neumaticoRepository.saveAndFlush(any(Neumatico.class)))
+                    .thenAnswer(invocacion -> invocacion.getArgument(0));
+        }
+
+        @Test
+        @DisplayName("CA5: en espera: queda en stock en el destino, sin origen, y publica el evento con el usuario")
+        void enEspera() {
+            Neumatico neumatico = bloqueado(neumaticoEn(SituacionOperativa.EN_ESPERA));
+            destinoExiste();
+            guardaLoRecibido();
+            when(stockCentroAlmacenamiento.ingresarNeumatico(CENTRO_DESTINO_ID, null)).thenReturn(centroStockDestino());
+
+            NeumaticoDetalleDTO detalle = servicio.ingresarACentro(neumatico.getPublicId(),
+                    CENTRO_ALMACENAMIENTO_PUBLIC_ID, USUARIO);
+
+            assertThat(neumatico.getSituacionOperativaVigente()).isEqualTo(SituacionOperativa.EN_STOCK);
+            assertThat(neumatico.getEnEspera()).isFalse();
+            assertThat(neumatico.getCentroAlmacenamientoId()).isEqualTo(CENTRO_DESTINO_ID);
+            assertThat(neumatico.getSlotMontadoId()).isNull();
+            assertThat(neumatico.getServicioReparacionId()).isNull();
+            assertThat(detalle.situacionOperativaVigente()).isEqualTo(SituacionOperativa.EN_STOCK);
+            assertThat(detalle.ubicacion()).isEqualTo(UbicacionOperativaDTO.deCentro(CENTRO_DESTINO_NOMBRE));
+            ArgumentCaptor<NeumaticoIngresadoAStock> evento = ArgumentCaptor.forClass(NeumaticoIngresadoAStock.class);
+            verify(eventPublisher).publishEvent(evento.capture());
+            assertThat(evento.getValue().neumaticoId()).isEqualTo(neumatico.getId());
+            assertThat(evento.getValue().numeroSerie()).isEqualTo("ABC-123");
+            assertThat(evento.getValue().centroId()).isEqualTo(CENTRO_DESTINO_ID);
+            assertThat(evento.getValue().nombreCentro()).isEqualTo(CENTRO_DESTINO_NOMBRE);
+            assertThat(evento.getValue().usuario()).isEqualTo(USUARIO);
+            assertThat(evento.getValue().fecha()).isNotNull();
+        }
+
+        @Test
+        @DisplayName("CA8: en stock en otro centro: lo traslada pasando el centro de origen al puerto")
+        void traslado() {
+            Neumatico neumatico = bloqueado(neumaticoEn(SituacionOperativa.EN_STOCK));
+            destinoExiste();
+            guardaLoRecibido();
+            when(stockCentroAlmacenamiento.ingresarNeumatico(CENTRO_DESTINO_ID, CENTRO_ID))
+                    .thenReturn(centroStockDestino());
+
+            servicio.ingresarACentro(neumatico.getPublicId(), CENTRO_ALMACENAMIENTO_PUBLIC_ID, USUARIO);
+
+            assertThat(neumatico.getCentroAlmacenamientoId()).isEqualTo(CENTRO_DESTINO_ID);
+            verify(stockCentroAlmacenamiento).ingresarNeumatico(CENTRO_DESTINO_ID, CENTRO_ID);
+            verify(eventPublisher).publishEvent(any(NeumaticoIngresadoAStock.class));
+        }
+
+        @Test
+        @DisplayName("ya está en ese mismo centro: 409 sin tocar stock, neumático ni evento")
+        void mismoCentro() {
+            Neumatico neumatico = bloqueado(neumaticoEn(SituacionOperativa.EN_STOCK));
+            neumatico.setCentroAlmacenamientoId(CENTRO_DESTINO_ID);
+            destinoExiste();
+
+            assertThatThrownBy(() -> servicio.ingresarACentro(neumatico.getPublicId(),
+                    CENTRO_ALMACENAMIENTO_PUBLIC_ID, USUARIO)).isInstanceOf(NeumaticoNoDisponibleException.class);
+
+            verify(stockCentroAlmacenamiento, never()).ingresarNeumatico(any(), any());
+            verify(neumaticoRepository, never()).saveAndFlush(any());
+            verifyNoInteractions(eventPublisher);
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = SituacionOperativa.class, names = { "MONTADO", "EN_REPARACION", "DE_BAJA" })
+        @DisplayName("CA7: montado, en reparación o de baja: 409 sin consultar ni tocar el stock ni publicar")
+        void noDisponible(SituacionOperativa situacion) {
+            Neumatico neumatico = bloqueado(neumaticoEn(situacion));
+
+            assertThatThrownBy(() -> servicio.ingresarACentro(neumatico.getPublicId(),
+                    CENTRO_ALMACENAMIENTO_PUBLIC_ID, USUARIO)).isInstanceOf(NeumaticoNoDisponibleException.class);
+
+            assertThat(neumatico.getSituacionOperativaVigente()).isEqualTo(situacion);
+            verifyNoInteractions(stockCentroAlmacenamiento, eventPublisher);
+            verify(neumaticoRepository, never()).saveAndFlush(any());
+        }
+
+        @Test
+        @DisplayName("estado técnico de baja: 409 aunque la situación sea en espera")
+        void estadoDeBaja() {
+            Neumatico neumatico = bloqueado(neumaticoEn(SituacionOperativa.EN_ESPERA));
+            neumatico.setEstadoActual(EstadoNeumatico.DE_BAJA);
+
+            assertThatThrownBy(() -> servicio.ingresarACentro(neumatico.getPublicId(),
+                    CENTRO_ALMACENAMIENTO_PUBLIC_ID, USUARIO)).isInstanceOf(NeumaticoNoDisponibleException.class);
+
+            verifyNoInteractions(stockCentroAlmacenamiento, eventPublisher);
+        }
+
+        @Test
+        @DisplayName("neumático inexistente o con baja lógica: 404")
+        void neumaticoInexistente() {
+            UUID publicId = UUID.randomUUID();
+            when(neumaticoRepository.findParaActualizarByPublicId(publicId)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> servicio.ingresarACentro(publicId, CENTRO_ALMACENAMIENTO_PUBLIC_ID, USUARIO))
+                    .isInstanceOf(EntidadNoEncontradaException.class)
+                    .hasMessage(NeumaticoServiceImpl.MENSAJE_NEUMATICO_INEXISTENTE);
+
+            verifyNoInteractions(stockCentroAlmacenamiento, eventPublisher);
+        }
+
+        @Test
+        @DisplayName("centro inexistente: 404 sin cambios ni evento")
+        void centroInexistente() {
+            Neumatico neumatico = bloqueado(neumaticoEn(SituacionOperativa.EN_ESPERA));
+            when(stockCentroAlmacenamiento.buscarIdPorPublicId(CENTRO_ALMACENAMIENTO_PUBLIC_ID))
+                    .thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> servicio.ingresarACentro(neumatico.getPublicId(),
+                    CENTRO_ALMACENAMIENTO_PUBLIC_ID, USUARIO)).isInstanceOf(EntidadNoEncontradaException.class);
+
+            assertThat(neumatico.getSituacionOperativaVigente()).isEqualTo(SituacionOperativa.EN_ESPERA);
+            verify(stockCentroAlmacenamiento, never()).ingresarNeumatico(any(), any());
+            verifyNoInteractions(eventPublisher);
         }
     }
 

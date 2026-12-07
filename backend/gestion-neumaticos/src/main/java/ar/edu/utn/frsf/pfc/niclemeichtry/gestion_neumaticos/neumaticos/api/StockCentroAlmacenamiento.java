@@ -34,4 +34,19 @@ public interface StockCentroAlmacenamiento {
      */
     void retirarNeumatico(Long centroId);
 
+    /**
+     * Suma un neumático al stock del centro de destino y, si venía de otro centro, lo resta del de origen, en la
+     * misma transacción. Bloquea los centros en orden de id ascendente para que dos traslados cruzados no se
+     * traben entre sí.
+     *
+     * @param destinoId id interno del centro de destino.
+     * @param origenId  id interno del centro de origen (null si no venía de ninguno).
+     * @return el centro de destino.
+     * @throws ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException
+     *         si el destino o el origen no existen, o el destino está dado de baja.
+     * @throws ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.OperacionNoPermitidaException
+     *         si el origen no tiene stock.
+     */
+    CentroStockDTO ingresarNeumatico(Long destinoId, Long origenId);
+
 }

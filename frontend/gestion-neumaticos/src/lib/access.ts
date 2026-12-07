@@ -84,6 +84,8 @@ export const ACTION_ACCESS = {
   // Desmontar el neumático de una posición desde la ficha (HU-32).
   "transportUnits.unassignTire": ADMIN_AND_EDITOR,
   "storageCenters.create": ADMIN_AND_EDITOR,
+  // Ingresar (o trasladar) un neumático a un centro de almacenamiento desde su ficha (HU-39).
+  "tires.store": ADMIN_AND_EDITOR,
 } as const satisfies Record<string, readonly AccessLevel[]>
 
 export type AppAction = keyof typeof ACTION_ACCESS
