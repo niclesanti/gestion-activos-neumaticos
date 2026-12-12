@@ -14,6 +14,7 @@
 - **Verificación:** `./verify.sh` replica el CI solo para lo que cambió (`--backend`, `--frontend`, `--all`). Correlo al cerrar, una vez; mientras trabajás usá chequeos puntuales (`./mvnw -B test -Dtest=Clase`, `npm run typecheck`, `npm run lint`). Necesita Docker.
 - **Cierre:** actualizá `docs/Seguridad/seguridad.md` si tocaste auth. Actualizar AGENTS.md solo si es relevante, mantenerlo optimizado.
 - **Alto riesgo en este repo**: migraciones Flyway, RLS y GRANTs; autenticación/JWT/autorización; headers de seguridad y CSP; configuración de secretos y despliegue.
+- **Aprobación antes de codear (ODD):** después de explorar, presentá la spec, el diseño y el plan de tareas (`odd/tasks/<feature>.md`) y esperá la aprobación explícita del humano antes de escribir código. Una corrección que cambie el alcance o el diseño vuelve a pasar por aprobación.
 - Commits en español, estilo corto `type: Sentence.` (p. ej. `feat: Configuración CORS`). Push, PR y merge los hace el humano.
 - Una tarjeta de Jira nunca pasa a "Hecho" por un agente (solo una persona); al cerrar queda en "En revisión".
 
