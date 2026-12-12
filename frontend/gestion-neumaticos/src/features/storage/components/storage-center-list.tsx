@@ -18,6 +18,14 @@ import { formatAddress } from "@/lib/address"
 import { cn } from "@/lib/utils"
 
 /**
+ * En mobile, una tira horizontal (el stock queda a la vista debajo); desde
+ * `lg`, una columna con scroll propio de unas 5 tarjetas.
+ */
+const LIST_LAYOUT =
+  "flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 [scrollbar-width:thin] lg:max-h-[21.5rem] lg:snap-none lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:pr-1 lg:pb-0"
+const ITEM_SIZE = "w-64 shrink-0 snap-start lg:w-full"
+
+/**
  * Centros de almacenamiento activos, paginados, con la cantidad de neumáticos
  * en stock de cada uno (HU-40). Elegir uno muestra su stock.
  */
@@ -42,7 +50,7 @@ export function StorageCenterList({
     <section
       data-slot="storage-center-list"
       aria-labelledby="storage-centers-title"
-      className="flex flex-col gap-3"
+      className="flex min-w-0 flex-col gap-3"
     >
       <h2 id="storage-centers-title" className="text-sm font-medium">
         {t("centers.title")}
@@ -61,9 +69,12 @@ export function StorageCenterList({
           </Button>
         </Empty>
       ) : isPending ? (
-        <div className="flex flex-col gap-2" aria-busy="true">
-          {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="h-16 w-full rounded-2xl" />
+        <div className={LIST_LAYOUT} aria-busy="true">
+          {Array.from({ length: 5 }, (_, index) => (
+            <Skeleton
+              key={index}
+              className={cn(ITEM_SIZE, "h-16 rounded-2xl")}
+            />
           ))}
         </div>
       ) : centers.length === 0 ? (
@@ -81,7 +92,8 @@ export function StorageCenterList({
       ) : (
         <ul
           className={cn(
-            "flex flex-col gap-2 transition-opacity",
+            LIST_LAYOUT,
+            "transition-opacity",
             isFetching && "opacity-70"
           )}
           aria-busy={isFetching}
@@ -89,13 +101,13 @@ export function StorageCenterList({
           {centers.map((center) => {
             const selected = center.publicId === selectedId
             return (
-              <li key={center.publicId}>
+              <li key={center.publicId} className={ITEM_SIZE}>
                 <button
                   type="button"
                   aria-pressed={selected}
                   onClick={() => onSelect(center)}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50",
+                    "flex size-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50",
                     selected && "border-primary bg-muted/50"
                   )}
                 >

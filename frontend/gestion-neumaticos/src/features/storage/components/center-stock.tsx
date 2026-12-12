@@ -59,10 +59,10 @@ export function CenterStock({
     <section
       data-slot="center-stock"
       aria-labelledby="center-stock-title"
-      className="flex min-w-0 flex-col gap-4 rounded-3xl border bg-muted/30 p-4 sm:p-6"
+      className="flex min-w-0 flex-col gap-4 sm:rounded-3xl sm:border sm:bg-muted/30 sm:p-6"
     >
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
+      <header className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 id="center-stock-title" className="truncate text-lg font-medium">
             {center.nombre}
           </h2>
@@ -72,7 +72,10 @@ export function CenterStock({
               : t("centers.noAddress")}
           </p>
         </div>
-        <div className="flex flex-col items-end" aria-live="polite">
+        <div
+          className="flex shrink-0 flex-col items-end text-right"
+          aria-live="polite"
+        >
           {pageInfo ? (
             <>
               <span className="text-3xl font-semibold tabular-nums">
