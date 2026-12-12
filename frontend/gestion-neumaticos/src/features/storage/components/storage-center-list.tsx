@@ -1,0 +1,140 @@
+import { WarehouseIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
+
+import { TablePagination } from "@/components/common/table-pagination"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Skeleton } from "@/components/ui/skeleton"
+import type { StorageCenter } from "@/features/storage/api/storage-api"
+import { useStorageCenters } from "@/features/storage/hooks/use-storage-centers"
+import { formatAddress } from "@/lib/address"
+import { cn } from "@/lib/utils"
+
+/**
+ * Centros de almacenamiento activos, paginados, con la cantidad de neumáticos
+ * en stock de cada uno (HU-40). Elegir uno muestra su stock.
+ */
+export function StorageCenterList({
+  page,
+  selectedId,
+  onPageChange,
+  onSelect,
+}: {
+  page: number
+  selectedId: string | null
+  onPageChange: (page: number) => void
+  onSelect: (center: StorageCenter) => void
+}) {
+  const { t } = useTranslation("storage")
+  const { data, isPending, isError, isFetching, refetch } =
+    useStorageCenters(page)
+  const centers = data?.content ?? []
+  const pageInfo = data?.page
+
+  return (
+    <section
+      data-slot="storage-center-list"
+      aria-labelledby="storage-centers-title"
+      className="flex flex-col gap-3"
+    >
+      <h2 id="storage-centers-title" className="text-sm font-medium">
+        {t("centers.title")}
+      </h2>
+
+      {isError ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>{t("centers.error.title")}</EmptyTitle>
+            <EmptyDescription>
+              {t("centers.error.description")}
+            </EmptyDescription>
+          </EmptyHeader>
+          <Button type="button" variant="outline" onClick={() => refetch()}>
+            {t("centers.error.retry")}
+          </Button>
+        </Empty>
+      ) : isPending ? (
+        <div className="flex flex-col gap-2" aria-busy="true">
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-16 w-full rounded-2xl" />
+          ))}
+        </div>
+      ) : centers.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <WarehouseIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("centers.empty.title")}</EmptyTitle>
+            <EmptyDescription>
+              {t("centers.empty.description")}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <ul
+          className={cn(
+            "flex flex-col gap-2 transition-opacity",
+            isFetching && "opacity-70"
+          )}
+          aria-busy={isFetching}
+        >
+          {centers.map((center) => {
+            const selected = center.publicId === selectedId
+            return (
+              <li key={center.publicId}>
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onSelect(center)}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50",
+                    selected && "border-primary bg-muted/50"
+                  )}
+                >
+                  <WarehouseIcon className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm font-medium">
+                      {center.nombre}
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {center.domicilio
+                        ? formatAddress(center.domicilio)
+                        : t("centers.noAddress")}
+                    </span>
+                  </span>
+                  <Badge variant={selected ? "default" : "secondary"}>
+                    {t("centers.stockCount", {
+                      count: center.cantidadNeumaticosEnStock,
+                    })}
+                  </Badge>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {pageInfo ? (
+        <TablePagination
+          page={pageInfo.number}
+          totalPages={pageInfo.totalPages}
+          totalElements={pageInfo.totalElements}
+          summary={t("centers.pagination.summary", {
+            count: pageInfo.totalElements,
+            page: pageInfo.number + 1,
+            pages: pageInfo.totalPages,
+          })}
+          onPageChange={onPageChange}
+        />
+      ) : null}
+    </section>
+  )
+}

@@ -1,8 +1,47 @@
 {
   "title": "Storage",
-  "subtitle": "Keep track of the tire stock in each storage center.",
-  "empty": {
-    "title": "There is no stock to show yet",
-    "description": "Soon you will be able to check the stock per center and record tire entries and withdrawals."
+  "subtitle": "Check the tire stock in each storage center.",
+  "centers": {
+    "title": "Storage centers",
+    "noAddress": "No address",
+    "stockCount_one": "{{count}} in stock",
+    "stockCount_other": "{{count}} in stock",
+    "pagination": {
+      "summary_one": "{{count}} center · page {{page}} of {{pages}}",
+      "summary_other": "{{count}} centers · page {{page}} of {{pages}}"
+    },
+    "empty": {
+      "title": "There are no storage centers yet",
+      "description": "Once a center is registered from Settings, its stock will show up here."
+    },
+    "error": {
+      "title": "We couldn't load the centers",
+      "description": "Check your connection and try again.",
+      "retry": "Retry"
+    }
+  },
+  "stock": {
+    "total_one": "tire in stock",
+    "total_other": "tires in stock",
+    "columns": {
+      "serialNumber": "Serial number",
+      "brand": "Brand",
+      "status": "Status"
+    },
+    "noSerialNumber": "No serial number",
+    "openDetail": "Open the record of tire {{serial}}",
+    "pagination": {
+      "summary_one": "{{count}} tire · page {{page}} of {{pages}}",
+      "summary_other": "{{count}} tires · page {{page}} of {{pages}}"
+    },
+    "empty": {
+      "title": "No tires in stock",
+      "description": "Once a tire is stored in this center, it will show up here."
+    },
+    "error": {
+      "title": "We couldn't load the stock",
+      "description": "Check your connection and try again.",
+      "retry": "Retry"
+    }
   }
 }

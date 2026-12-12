@@ -172,7 +172,7 @@ Endpoints de negocio anotados hasta ahora:
 | `POST /api/v1/servicios-reparacion` (alta de servicio de reparación, HU-18) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
 | `POST /api/v1/centros-almacenamiento` (alta de centro de almacenamiento) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
 | `GET /api/v1/centros-almacenamiento` (centros activos con su stock, sin paginar; buscador del montaje, HU-31) | `hasRole('LECTOR')` | Los tres roles |
-| `GET /api/v1/centros-almacenamiento?page=` (mismo recurso paginado, 10/20, con stock y domicilio; ingreso a un centro, HU-39) | `hasRole('LECTOR')` | Los tres roles. Orden fijo nombre e id (el `sort` se ignora). El domicilio se lee de `common` con el `SELECT` que ya tienen los tres roles (`V14`, sin GRANTs nuevos) |
+| `GET /api/v1/centros-almacenamiento?page=` (mismo recurso paginado, 10/20, con stock y domicilio; ingreso a un centro, HU-39, y página de stock `/storage`, HU-40) | `hasRole('LECTOR')` | Los tres roles; `/storage` también está abierta al lector (`ROUTE_ACCESS` sin la ruta), que lista el stock de cada centro con `GET /api/v1/neumaticos?centro=&situacion=EN_STOCK`. Orden fijo nombre e id (el `sort` se ignora). El domicilio se lee de `common` con el `SELECT` que ya tienen los tres roles (`V14`, sin GRANTs nuevos) |
 | `GET /api/v1/provincias` | `hasRole('LECTOR')` | Los tres roles |
 | `POST /api/v1/conductores` (alta de conductor) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
 | `GET /api/v1/conductores` (conductores activos paginados, búsqueda `q` por apellido, nombre o DNI; montaje, HU-31) | `hasRole('LECTOR')` | Los tres roles |
@@ -415,11 +415,12 @@ Toda raíz de agregado de negocio (`Usuario`, `Neumatico`, `Conductor`, `Proveed
 | Inicio | ✔ | ✔ | ✔ |
 | Unidades de transporte | ✔ | ✔ | ✔ (solo lectura: sin botón de alta) |
 | Neumáticos | ✔ | ✔ | ✔ (solo lectura: busca y abre la ficha, sin botón "Registrar neumático"; HU-14) |
-| Reparaciones, Almacenamiento | ✔ | ✔ | ✘ |
+| Almacenamiento | ✔ | ✔ | ✔ (solo lectura: consulta el stock de cada centro y abre la ficha del neumático, sin "Ingresar a centro"; HU-40) |
+| Reparaciones | ✔ | ✔ | ✘ |
 | Configuración (`/settings`) | ✔ | ✔ (sin Usuarios) | ✔ (sin Usuarios, solo lectura) |
 | Auditoría (`/audit`) | ✔ | ✘ | ✘ |
 
-El administrador es el "superusuario" del negocio: hace el CRUD de todo. El editor puede hacer todo menos Auditoría y la gestión de usuarios. El lector es de solo lectura: entra a Inicio, a Unidades de transporte (lista y busca por patente), a Neumáticos (lista, busca y abre la ficha) y a Configuración, donde puede buscar y filtrar pero no dar de alta, modificar ni eliminar; el resto de sus permisos de lectura todavía no está definido.
+El administrador es el "superusuario" del negocio: hace el CRUD de todo. El editor puede hacer todo menos Auditoría y la gestión de usuarios. El lector es de solo lectura: entra a Inicio, a Unidades de transporte (lista y busca por patente), a Neumáticos (lista, busca y abre la ficha), a Almacenamiento (consulta el stock de cada centro) y a Configuración, donde puede buscar y filtrar pero no dar de alta, modificar ni eliminar; el resto de sus permisos de lectura todavía no está definido.
 
 Dentro de Configuración, `SETTINGS_TAB_ACCESS` decide qué pestañas ve cada nivel, y `ACTION_ACCESS` (`canPerform`) qué acciones de negocio se muestran:
 
@@ -521,7 +522,7 @@ Lo que sigue abierto después de corregir los hallazgos de [`pruebas-seguridad.m
 ### Al construir los módulos de negocio
 
 1. **Anotar cada endpoint nuevo con `@PreAuthorize`** según la convención de 2.10, y crear cada tabla con RLS, la política restrictiva y los grants mínimos (2.11). Aplicado en el alta de neumáticos (HU-11), de conductores, de proveedores (HU-24), de unidades de transporte (HU-07) y de servicios de reparación (HU-18); falta en los endpoints que vengan. El montaje de neumáticos en unidades (HU-31) ya agregó `UPDATE (neumatico_actual_id)` sobre los slots y `UPDATE (updated_at, updated_by)` sobre la unidad para administrador y editor (`V20`).
-2. **Definir los permisos de lectura del lector** en las tres capas (`ROUTE_ACCESS`, `@PreAuthorize("hasRole('LECTOR')")` y políticas de base). Hoy entra a Inicio, a Unidades de transporte (ya definido en las tres capas: `ROUTE_ACCESS`, `GET /api/v1/unidades-transporte` con `hasRole('LECTOR')` y `SELECT` en la base; HU-27), a Neumáticos (ya definido en las tres capas: `ROUTE_ACCESS` sin la ruta, `GET /api/v1/neumaticos` y `GET /api/v1/neumaticos/{publicId}` con `hasRole('LECTOR')` y `SELECT` en la base; el botón "Registrar neumático" se oculta con la acción `tires.create`; HU-14) y a Configuración (todas las pestañas menos Usuarios, solo lectura: buscar y filtrar), aunque la base ya le da `SELECT` sobre conductores, proveedores, centros, servicios y las tablas de `common`.
+2. **Definir los permisos de lectura del lector** en las tres capas (`ROUTE_ACCESS`, `@PreAuthorize("hasRole('LECTOR')")` y políticas de base). Hoy entra a Inicio, a Unidades de transporte (ya definido en las tres capas: `ROUTE_ACCESS`, `GET /api/v1/unidades-transporte` con `hasRole('LECTOR')` y `SELECT` en la base; HU-27), a Neumáticos (ya definido en las tres capas: `ROUTE_ACCESS` sin la ruta, `GET /api/v1/neumaticos` y `GET /api/v1/neumaticos/{publicId}` con `hasRole('LECTOR')` y `SELECT` en la base; el botón "Registrar neumático" se oculta con la acción `tires.create`; HU-14), a Almacenamiento (ya definido en las tres capas: `ROUTE_ACCESS` sin la ruta, `GET /api/v1/centros-almacenamiento?page=` y `GET /api/v1/neumaticos?centro=` con `hasRole('LECTOR')` y `SELECT` en la base; HU-40) y a Configuración (todas las pestañas menos Usuarios, solo lectura: buscar y filtrar), aunque la base ya le da `SELECT` sobre conductores, proveedores, centros, servicios y las tablas de `common`.
 3. **Lectura del historial de trazabilidad:** dar `SELECT` sobre `trazabilidad.*` a los roles que correspondan cuando exista el endpoint de consulta.
 
 ### Con la gestión de usuarios (alta, edición, baja)

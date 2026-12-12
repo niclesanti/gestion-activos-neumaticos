@@ -1,8 +1,47 @@
 {
   "title": "Almacenamiento",
-  "subtitle": "Controlá el stock de neumáticos de cada centro de almacenamiento.",
-  "empty": {
-    "title": "Todavía no hay stock para mostrar",
-    "description": "Pronto vas a poder consultar el stock por centro y registrar ingresos y egresos de neumáticos."
+  "subtitle": "Consultá el stock de neumáticos de cada centro de almacenamiento.",
+  "centers": {
+    "title": "Centros de almacenamiento",
+    "noAddress": "Sin domicilio",
+    "stockCount_one": "{{count}} en stock",
+    "stockCount_other": "{{count}} en stock",
+    "pagination": {
+      "summary_one": "{{count}} centro · página {{page}} de {{pages}}",
+      "summary_other": "{{count}} centros · página {{page}} de {{pages}}"
+    },
+    "empty": {
+      "title": "Todavía no hay centros de almacenamiento",
+      "description": "Cuando se registre un centro desde Configuración, vas a ver su stock acá."
+    },
+    "error": {
+      "title": "No pudimos cargar los centros",
+      "description": "Revisá tu conexión e intentá de nuevo.",
+      "retry": "Reintentar"
+    }
+  },
+  "stock": {
+    "total_one": "neumático en stock",
+    "total_other": "neumáticos en stock",
+    "columns": {
+      "serialNumber": "Número de serie",
+      "brand": "Marca",
+      "status": "Estado"
+    },
+    "noSerialNumber": "Sin número de serie",
+    "openDetail": "Ver la ficha del neumático {{serial}}",
+    "pagination": {
+      "summary_one": "{{count}} neumático · página {{page}} de {{pages}}",
+      "summary_other": "{{count}} neumáticos · página {{page}} de {{pages}}"
+    },
+    "empty": {
+      "title": "Sin neumáticos en stock",
+      "description": "Cuando se ingrese un neumático a este centro, vas a verlo acá."
+    },
+    "error": {
+      "title": "No pudimos cargar el stock",
+      "description": "Revisá tu conexión e intentá de nuevo.",
+      "retry": "Reintentar"
+    }
   }
 }
