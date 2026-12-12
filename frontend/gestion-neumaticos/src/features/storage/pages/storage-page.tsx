@@ -1,7 +1,9 @@
 import * as React from "react"
 
+import { WarehouseIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { EmptyState } from "@/components/common/empty-state"
 import { PageHeader } from "@/components/common/page-header"
 import type { StorageCenter } from "@/features/storage/api/storage-api"
 import { CenterStock } from "@/features/storage/components/center-stock"
@@ -35,21 +37,31 @@ export function StoragePage({
   return (
     <div data-slot="storage-page" className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
-        <StorageCenterList
-          page={centersPage}
-          selectedId={selected?.publicId ?? null}
-          onPageChange={setCentersPage}
-          onSelect={setChosen}
+      {data?.page.totalElements === 0 ? (
+        // Sin centros no hay stock que mostrar: un único aviso a todo el ancho
+        // en lugar de una columna vacía y un panel en blanco.
+        <EmptyState
+          icon={WarehouseIcon}
+          title={t("centers.empty.title")}
+          description={t("centers.empty.description")}
         />
-        {selected ? (
-          <CenterStock
-            key={selected.publicId}
-            center={selected}
-            renderTireDetail={renderTireDetail}
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+          <StorageCenterList
+            page={centersPage}
+            selectedId={selected?.publicId ?? null}
+            onPageChange={setCentersPage}
+            onSelect={setChosen}
           />
-        ) : null}
-      </div>
+          {selected ? (
+            <CenterStock
+              key={selected.publicId}
+              center={selected}
+              renderTireDetail={renderTireDetail}
+            />
+          ) : null}
+        </div>
+      )}
     </div>
   )
 }
