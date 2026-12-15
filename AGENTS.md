@@ -11,10 +11,10 @@
 
 ## Reglas del equipo
 
-- **Verificación:** `./verify.sh` replica el CI solo para lo que cambió (`--backend`, `--frontend`, `--all`). Correlo al cerrar, una vez; mientras trabajás usá chequeos puntuales (`./mvnw -B test -Dtest=Clase`, `npm run typecheck`, `npm run lint`). Necesita Docker.
+- **Verificación:** `./verify.sh` replica el CI solo para lo que cambió (`--backend`, `--frontend`, `--all`). Correlo **SOLO** al cerrar, **una vez**; mientras trabajás usá chequeos puntuales (`./mvnw -B test -Dtest=Clase`, `npm run typecheck`, `npm run lint`). Necesita Docker.
 - **Cierre:** actualizá `docs/Seguridad/seguridad.md` si tocaste auth. Actualizar AGENTS.md solo si es relevante, mantenerlo optimizado.
-- **Alto riesgo en este repo**: migraciones Flyway, RLS y GRANTs; autenticación/JWT/autorización; headers de seguridad y CSP; configuración de secretos y despliegue.
-- **Aprobación antes de codear (ODD):** después de explorar, presentá la spec, el diseño y el plan de tareas (`odd/tasks/<feature>.md`) y esperá la aprobación explícita del humano antes de escribir código. Una corrección que cambie el alcance o el diseño vuelve a pasar por aprobación.
+- **Alto riesgo en este repositorio**: migraciones Flyway, RLS y GRANTs; autenticación/JWT/autorización; headers de seguridad y CSP; configuración de secretos y despliegue.
+- **Aprobación antes de codear (ODD):** cuando trabajas con **ODD** y creas un documento `odd/tasks/<feature>.md` esperá la aprobación explícita del humano antes de escribir código. Una corrección que cambie el alcance o el diseño vuelve a pasar por aprobación.
 - Commits en español, estilo corto `type: Sentence.` (p. ej. `feat: Configuración CORS`). Push, PR y merge los hace el humano.
 - Una tarjeta de Jira nunca pasa a "Hecho" por un agente (solo una persona); al cerrar queda en "En revisión".
 
@@ -28,13 +28,14 @@ Leé solo lo que necesites.
 | `docs/gentle-shell/verification.md` | Niveles de verificación y `./verify.sh` | Al verificar |
 | `docs/gentle-shell/conventions.md` | Convenciones que más se violan | Al implementar o revisar |
 | `docs/estado-actual.md` | Qué existe, por módulo y branch | Si necesitás saber qué hay |
-| `docs/Entidades del dominio/*.puml` | Diagramas de entidades por módulo | Antes de modelar un módulo |
+| `docs/Entidades del dominio/*.puml` | Diagramas de entidades por módulo | Antes de modelar un módulo backend |
+| `docs/Arquitectura/*.puml` | Diagramas de las diferentes vistas de la arquitectura | Antes de modelar un módulo backend o proponer un cambio en la arquitectura |
 | `docs/Seguridad/` | Diseño de seguridad, tabla `@PreAuthorize` (2.10), autorización en BD (2.11) | Al tocar auth, endpoints o migraciones |
-| `specs/<CLAVE>/`, `progress/history.md` | Historial SDD (solo lectura) | Si hace falta contexto histórico |
+| `specs/<CLAVE>/`, `progress/history.md` | Historial SDD (solo lectura) | **SOLO** si hace falta contexto histórico |
 
 ---
 
-# Proyecto
+# Project
 
 Web application for managing the lifecycle of tire assets for a logistics company (Ingeniería en Sistemas de Información final thesis project, UTN FRSF). Spanish is the working language for domain terms, UI copy, commit messages and docs. UI copy uses rioplatense voseo ("Ingresá tus credenciales"). Commit messages: short `type: Sentence.` style in Spanish (e.g. `feat: Configuración CORS`).
 

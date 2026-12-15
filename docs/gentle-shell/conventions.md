@@ -7,7 +7,7 @@
 ## Idioma y commits
 
 - Español para dominio, UI, commits y docs; UI en voseo rioplatense.
-- Commits `tipo: oración corta.` (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`). Se **sugiere** el mensaje al usuario; nunca se commitea automáticamente.
+- Commits `tipo: oración corta.` (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`).
 
 ## Backend
 
@@ -32,7 +32,4 @@
 
 Por defecto no se escriben; solo un *por qué* no obvio.
 
-## Specs y progreso
-
-- Informes: `progress/history.md` es la bitácora append-only (memoria compartida entre sesiones; se consulta solo cuando hace falta).
 
