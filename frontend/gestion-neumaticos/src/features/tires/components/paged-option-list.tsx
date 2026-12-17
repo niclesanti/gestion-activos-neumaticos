@@ -152,7 +152,7 @@ export function PagedOptionList<T extends PagedOption>({
               <label
                 key={option.publicId}
                 htmlFor={id}
-                className="flex h-16 cursor-pointer items-center gap-3 rounded-2xl border px-3 transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60 has-data-disabled:hover:bg-transparent"
+                className="flex h-16 min-w-0 cursor-pointer items-center gap-3 rounded-2xl border px-3 transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60 has-data-disabled:hover:bg-transparent"
               >
                 <RadioGroupItem
                   id={id}
