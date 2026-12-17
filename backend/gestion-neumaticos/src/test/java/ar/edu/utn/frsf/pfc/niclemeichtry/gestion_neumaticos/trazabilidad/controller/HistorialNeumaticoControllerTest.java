@@ -3,6 +3,7 @@ package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.contro
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.NEUMATICO_MONTADO_PUBLIC_ID;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoAsignacionDTO;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoCompraDTO;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoEnvioReparacionDTO;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoStockDTO;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -78,9 +79,10 @@ class HistorialNeumaticoControllerTest {
     }
 
     private void devolverEventos() {
-        List<EventoNeumaticoDTO> eventos = List.of(eventoStockDTO(), eventoAsignacionDTO(), eventoCompraDTO());
+        List<EventoNeumaticoDTO> eventos = List.of(eventoStockDTO(), eventoAsignacionDTO(), eventoCompraDTO(),
+                eventoEnvioReparacionDTO());
         when(historialNeumaticoService.listarEventos(eq(NEUMATICO_MONTADO_PUBLIC_ID), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(eventos, PageRequest.of(0, 10), 3));
+                .thenReturn(new PageImpl<>(eventos, PageRequest.of(0, 10), 4));
     }
 
     @Test
@@ -102,7 +104,11 @@ class HistorialNeumaticoControllerTest {
                 .andExpect(jsonPath("$.content[2].proveedor").value("Neumáticos del Litoral S.A."))
                 .andExpect(jsonPath("$.content[2].registradoPor.nombreApellido").value("Victoria Editora"))
                 .andExpect(jsonPath("$.content[2].id").doesNotExist())
-                .andExpect(jsonPath("$.page.totalElements").value(3))
+                .andExpect(jsonPath("$.content[3].tipo").value("ENVIO_REPARACION"))
+                .andExpect(jsonPath("$.content[3].servicioReparacion").value("Gomería Del Centro"))
+                .andExpect(jsonPath("$.content[3].tipoReparacion").value("RECAPADO"))
+                .andExpect(jsonPath("$.content[3].servicioReparacionId").doesNotExist())
+                .andExpect(jsonPath("$.page.totalElements").value(4))
                 .andDo(document("neumatico-historial",
                         preprocessRequest(prettyPrint()),
                         preprocessResponse(prettyPrint()),
@@ -111,7 +117,7 @@ class HistorialNeumaticoControllerTest {
                                 parameterWithName("page").description("Página, desde 0"),
                                 parameterWithName("size").description("Tamaño de página (10 por defecto, máximo 20)")),
                         responseFields(
-                                fieldWithPath("content[].tipo").description("Tipo de evento (COMPRA, ASIGNACION, DESASIGNACION, ENVIO_STOCK)"),
+                                fieldWithPath("content[].tipo").description("Tipo de evento (COMPRA, ASIGNACION, DESASIGNACION, ENVIO_STOCK, ENVIO_REPARACION)"),
                                 fieldWithPath("content[].fecha").description("Fecha y hora del evento (UTC)"),
                                 fieldWithPath("content[].comentario").description("Comentario del evento").optional(),
                                 fieldWithPath("content[].proveedor").description("Proveedor (solo en compras)").optional(),
@@ -119,6 +125,10 @@ class HistorialNeumaticoControllerTest {
                                 fieldWithPath("content[].posicion").description("Posición en la unidad (asignación y desasignación)").optional(),
                                 fieldWithPath("content[].conductor").description("Conductor (solo en asignaciones, si corresponde)").optional(),
                                 fieldWithPath("content[].centroAlmacenamiento").description("Centro de almacenamiento (solo en ingresos a stock)").optional()
+                                        .type(JsonFieldType.STRING),
+                                fieldWithPath("content[].servicioReparacion").description("Servicio de reparación de destino (solo en envíos a reparación)").optional()
+                                        .type(JsonFieldType.STRING),
+                                fieldWithPath("content[].tipoReparacion").description("Tipo de reparación pedida: HOMBROS, RECAPADO, VULCANIZADO u OTROS (solo en envíos a reparación)").optional()
                                         .type(JsonFieldType.STRING),
                                 fieldWithPath("content[].registradoPor.publicId").description("Identificador público de quien registró el evento"),
                                 fieldWithPath("content[].registradoPor.nombreUsuario").description("Nombre de usuario (null si ya no existe)").optional(),

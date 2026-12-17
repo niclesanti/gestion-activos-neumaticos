@@ -12,7 +12,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.repositor
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/** Resuelve la ubicación de un neumático en reparación: el nombre del servicio de reparación. */
+/** Resuelve la ubicación de un neumático en reparación: nombre e identificador público del servicio de reparación. */
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -31,7 +31,7 @@ public class UbicacionServicioProveedor implements ProveedorUbicacionNeumatico {
         log.debug("Resolviendo la ubicación del servicio de reparación {}", servicioId);
         // El servicio dado de baja igual se nombra: indica dónde está el neumático.
         return servicioRepository.findById(servicioId)
-                .map(servicio -> UbicacionOperativaDTO.deServicio(servicio.getNombre()));
+                .map(servicio -> UbicacionOperativaDTO.deServicio(servicio.getPublicId(), servicio.getNombre()));
     }
 
 }

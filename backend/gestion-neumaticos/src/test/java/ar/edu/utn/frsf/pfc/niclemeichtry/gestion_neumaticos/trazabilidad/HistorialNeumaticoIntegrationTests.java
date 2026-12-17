@@ -30,6 +30,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestcontainersConfiguration;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.AuditorDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.TipoReparacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.dto.EventoNeumaticoDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.TipoEventoNeumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.service.HistorialNeumaticoService;
@@ -188,6 +189,28 @@ class HistorialNeumaticoIntegrationTests {
         assertThat(stock.centroAlmacenamiento()).isEqualTo("Depósito Norte");
         assertThat(stock.unidad()).isNull();
         assertThat(stock.proveedor()).isNull();
+    }
+
+    @ParameterizedTest
+    @EnumSource(NivelAcceso.class)
+    @DisplayName("un envío a reparación guardado sale primero con el servicio, el tipo y el comentario, para cada rol")
+    void envioAReparacion(NivelAcceso nivel) {
+        owner.update("""
+                INSERT INTO trazabilidad.eventos_neumatico (id, tipo, fecha, usuario, comentario, neumatico_id,
+                    servicio_reparacion_id, nombre_servicio_reparacion, tipo_reparacion)
+                VALUES (nextval('trazabilidad.eventos_neumatico_id_seq'), 'ENVIO_REPARACION', ?, ?, 'Hombro', ?, 1,
+                    'Gomería Del Centro', 'HOMBROS')""", BASE.plus(31, ChronoUnit.DAYS), firmante.toString(),
+                neumaticoId);
+        autenticarComo(nivel);
+
+        EventoNeumaticoDTO envio = historialNeumaticoService.listarEventos(neumatico, PageRequest.of(0, 1))
+                .getContent().get(0);
+
+        assertThat(envio.tipo()).isEqualTo(TipoEventoNeumatico.ENVIO_REPARACION);
+        assertThat(envio.servicioReparacion()).isEqualTo("Gomería Del Centro");
+        assertThat(envio.tipoReparacion()).isEqualTo(TipoReparacion.HOMBROS);
+        assertThat(envio.comentario()).isEqualTo("Hombro");
+        assertThat(envio.centroAlmacenamiento()).isNull();
     }
 
     @Test

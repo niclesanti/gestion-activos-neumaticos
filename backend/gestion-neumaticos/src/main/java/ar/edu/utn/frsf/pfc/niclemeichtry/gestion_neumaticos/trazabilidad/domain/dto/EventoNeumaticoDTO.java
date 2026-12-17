@@ -3,6 +3,7 @@ package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain
 import java.time.Instant;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.AuditorDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.TipoReparacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.TipoEventoNeumatico;
 
 /**
@@ -19,6 +20,8 @@ public record EventoNeumaticoDTO(
     String posicion,
     String conductor,
     String centroAlmacenamiento,
+    String servicioReparacion,
+    TipoReparacion tipoReparacion,
     AuditorDTO registradoPor
 ) {
 

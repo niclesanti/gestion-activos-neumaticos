@@ -1,4 +1,8 @@
 import type {
+  RepairType,
+  SendToRepairValues,
+} from "@/features/tires/schemas/send-to-repair-schema"
+import type {
   AxleType,
   TireFormValues,
   TireStatus,
@@ -128,6 +132,8 @@ export type TireLocation = {
   /** Identifica al centro actual: los nombres pueden repetirse. */
   centroAlmacenamientoPublicId: string | null
   servicioReparacion: string | null
+  /** Identifica al servicio actual: los nombres pueden repetirse. */
+  servicioReparacionPublicId: string | null
 }
 
 /** Ficha de un neumático (`NeumaticoDetalleDTO` del backend). */
@@ -174,6 +180,9 @@ export type TireEvent = {
   posicion: string | null
   conductor: string | null
   centroAlmacenamiento: string | null
+  servicioReparacion: string | null
+  /** HOMBROS, RECAPADO, VULCANIZADO u OTROS (solo en envíos a reparación). */
+  tipoReparacion: RepairType | null
   registradoPor: TireEventAuthor | null
 }
 
@@ -190,6 +199,25 @@ export async function storeTire(publicId: string, centerPublicId: string) {
   const { data } = await apiClient.put<TireDetail>(
     `/api/v1/neumaticos/${publicId}/centro-almacenamiento`,
     { centroPublicId: centerPublicId }
+  )
+  return data
+}
+
+/**
+ * Envía el neumático a un servicio de reparación (HU-36); devuelve la ficha
+ * actualizada. El comentario vacío no se manda.
+ */
+export async function sendTireToRepair(
+  publicId: string,
+  values: SendToRepairValues
+) {
+  const { data } = await apiClient.put<TireDetail>(
+    `/api/v1/neumaticos/${publicId}/servicio-reparacion`,
+    {
+      servicioPublicId: values.servicioPublicId,
+      tipoReparacion: values.tipoReparacion,
+      comentario: values.comentario.trim() || undefined,
+    }
   )
   return data
 }

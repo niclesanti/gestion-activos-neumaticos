@@ -28,6 +28,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.Fil
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.RegistroAuditoriaDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.OpenApiConfig;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.ExceptionInfo;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.EnvioReparacionRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.IngresoCentroRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.MarcaNeumaticoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoDetalleDTO;
@@ -173,6 +174,38 @@ public class NeumaticoController {
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(neumaticoService.ingresarACentro(publicId, request.centroPublicId(),
                 jwt.getSubject()));
+    }
+
+    @PutMapping("/{publicId}/servicio-reparacion")
+    @PreAuthorize("hasRole('EDITOR')")
+    @Operation(
+            summary = "Enviar un neumático a un servicio de reparación",
+            description = "Registra el envío del neumático al servicio indicado (HU-36), con el tipo de "
+                    + "reparación pedido y un comentario opcional: lo deja en reparación en ese servicio, "
+                    + "suma uno a sus neumáticos en reparación, lo descuenta del centro si estaba en stock y "
+                    + "registra el evento de envío en la trazabilidad. No cambia su estado técnico. Un "
+                    + "neumático montado hay que desmontarlo primero. Devuelve la ficha actualizada. Solo "
+                    + "editores y administradores.",
+            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Ficha del neumático ya en el servicio"),
+            @ApiResponse(responseCode = "400", description = "Identificador inválido, servicio no indicado o "
+                    + "tipo de reparación faltante o desconocido",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class))),
+            @ApiResponse(responseCode = "401", description = "Token ausente, inválido, expirado o revocado",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class))),
+            @ApiResponse(responseCode = "403", description = "El usuario no es editor ni administrador",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class))),
+            @ApiResponse(responseCode = "404", description = "El neumático o el servicio no existen, o tienen baja",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class))),
+            @ApiResponse(responseCode = "409", description = "El neumático está montado, ya en reparación o de baja",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class)))
+    })
+    public ResponseEntity<NeumaticoDetalleDTO> enviarAReparacion(@PathVariable UUID publicId,
+            @Valid @RequestBody EnvioReparacionRequestDTO request,
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(neumaticoService.enviarAReparacion(publicId, request.servicioPublicId(),
+                request.tipoReparacion(), request.comentario(), jwt.getSubject()));
     }
 
     @GetMapping("/marcas")

@@ -42,6 +42,9 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dt
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.EstadoNeumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.CentroStockDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.ServicioReparacionDestinoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.EnvioReparacionRequestDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.TipoReparacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.IngresoCentroRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoMontadoDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoMontajeDTO;
@@ -55,6 +58,8 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.proveedores.api.Prov
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.proveedores.domain.dto.ProveedorRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.proveedores.domain.dto.ProveedorResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.proveedores.domain.entity.ProveedorNeumaticos;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionListadoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.entity.ServicioReparacion;
@@ -67,6 +72,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoAsignacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoCompra;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoDesasignacion;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoEnvioReparacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.EventoStock;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.domain.entity.TipoEventoNeumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.unidades_transporte.domain.dto.AsignacionNeumaticoRequestDTO;
@@ -687,12 +693,12 @@ public final class TestDataFactory {
 
 	public static EventoNeumaticoDTO eventoCompraDTO() {
 		return new EventoNeumaticoDTO(TipoEventoNeumatico.COMPRA, FECHA_EVENTO, "Compra inicial",
-				"Neumáticos del Litoral S.A.", null, null, null, null, auditor());
+				"Neumáticos del Litoral S.A.", null, null, null, null, null, null, auditor());
 	}
 
 	public static EventoNeumaticoDTO eventoAsignacionDTO() {
 		return new EventoNeumaticoDTO(TipoEventoNeumatico.ASIGNACION, FECHA_EVENTO.plus(1, ChronoUnit.DAYS), null,
-				null, PATENTE, CODIGO_SLOT, "Juan Pérez", null, auditor());
+				null, PATENTE, CODIGO_SLOT, "Juan Pérez", null, null, null, auditor());
 	}
 
 	/** Ingreso del neumático al stock de {@link #CENTRO_DESTINO_NOMBRE} (HU-39). */
@@ -705,7 +711,45 @@ public final class TestDataFactory {
 
 	public static EventoNeumaticoDTO eventoStockDTO() {
 		return new EventoNeumaticoDTO(TipoEventoNeumatico.ENVIO_STOCK, FECHA_EVENTO.plus(3, ChronoUnit.DAYS), null,
-				null, null, null, null, CENTRO_DESTINO_NOMBRE, auditor());
+				null, null, null, null, CENTRO_DESTINO_NOMBRE, null, null, auditor());
+	}
+
+	/** Id interno y nombre del servicio de destino de un envío a reparación (HU-36). */
+	public static final Long SERVICIO_DESTINO_ID = 30L;
+	public static final String SERVICIO_DESTINO_NOMBRE = "Gomería Del Centro";
+	public static final String COMENTARIO_ENVIO = "Revisar el hombro izquierdo";
+
+	public static EnvioReparacionRequestDTO envioReparacionRequest() {
+		return new EnvioReparacionRequestDTO(SERVICIO_REPARACION_PUBLIC_ID, TipoReparacion.RECAPADO,
+				COMENTARIO_ENVIO);
+	}
+
+	public static ServicioReparacionDestinoDTO servicioDestino() {
+		return new ServicioReparacionDestinoDTO(SERVICIO_DESTINO_ID, SERVICIO_DESTINO_NOMBRE);
+	}
+
+	public static ServicioReparacionOpcionDTO servicioReparacionOpcion(ServicioReparacion servicio,
+			DomicilioResponseDTO domicilio) {
+		return new ServicioReparacionOpcionDTO(servicio.getPublicId(), servicio.getNombre(),
+				servicio.getCantidadNeumaticosEnReparacion(), domicilio);
+	}
+
+	public static ServicioReparacionListadoDTO servicioReparacionListado() {
+		return new ServicioReparacionListadoDTO(SERVICIO_REPARACION_PUBLIC_ID, SERVICIO_DESTINO_NOMBRE, 2);
+	}
+
+	/** Envío del neumático a reparación en {@link #SERVICIO_DESTINO_NOMBRE}, tipo recapado (HU-36). */
+	public static EventoEnvioReparacion eventoEnvioReparacion() {
+		return EventoEnvioReparacion.builder().id(5L).fecha(FECHA_EVENTO.plus(4, ChronoUnit.DAYS))
+				.usuario(AUDITOR_PUBLIC_ID.toString()).comentario(COMENTARIO_ENVIO).neumaticoId(NEUMATICO_MONTADO_ID)
+				.numeroSerieNeumatico(NUMERO_SERIE).servicioReparacionId(SERVICIO_DESTINO_ID)
+				.nombreServicioReparacion(SERVICIO_DESTINO_NOMBRE).tipoReparacion(TipoReparacion.RECAPADO).build();
+	}
+
+	public static EventoNeumaticoDTO eventoEnvioReparacionDTO() {
+		return new EventoNeumaticoDTO(TipoEventoNeumatico.ENVIO_REPARACION, FECHA_EVENTO.plus(4, ChronoUnit.DAYS),
+				COMENTARIO_ENVIO, null, null, null, null, null, SERVICIO_DESTINO_NOMBRE, TipoReparacion.RECAPADO,
+				auditor());
 	}
 
 	// Límite de intentos de login

@@ -4,14 +4,19 @@ import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFacto
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilio;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilioResponse;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacion;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionListado;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionOpcion;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionRequest;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionResponse;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.restdocs.headers.HeaderDocumentation.headerWithName;
@@ -23,29 +28,42 @@ import static org.springframework.restdocs.operation.preprocess.Preprocessors.pr
 import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath;
 import static org.springframework.restdocs.payload.PayloadDocumentation.requestFields;
 import static org.springframework.restdocs.payload.PayloadDocumentation.responseFields;
+import static org.springframework.restdocs.request.RequestDocumentation.parameterWithName;
+import static org.springframework.restdocs.request.RequestDocumentation.queryParameters;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restdocs.test.autoconfigure.AutoConfigureRestDocs;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.restdocs.payload.JsonFieldType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.api.DomicilioResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.CorsConfig;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.PaginacionConfig;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadDuplicadaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionRequestDTO;
@@ -57,7 +75,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.security.web.JsonSec
 import tools.jackson.databind.json.JsonMapper;
 
 @WebMvcTest(ServicioReparacionController.class)
-@Import({ SecurityConfig.class, JsonSecurityErrorHandler.class, CorsConfig.class })
+@Import({ SecurityConfig.class, JsonSecurityErrorHandler.class, CorsConfig.class, PaginacionConfig.class })
 @AutoConfigureRestDocs
 class ServicioReparacionControllerTest {
 
@@ -76,6 +94,149 @@ class ServicioReparacionControllerTest {
 
     private static RequestPostProcessor usuario(String nivel) {
         return jwt().jwt(j -> j.subject(USUARIO.toString())).authorities(new SimpleGrantedAuthority(nivel));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "ROLE_LECTOR", "ROLE_EDITOR", "ROLE_ADMINISTRADOR" })
+    @DisplayName("200 con los servicios activos y su carga, sin ids internos, para cualquier nivel")
+    void lista(String nivel) throws Exception {
+        when(servicioReparacionService.listarServicios()).thenReturn(List.of(servicioReparacionListado()));
+
+        mockMvc.perform(get(SERVICIOS).with(usuario(nivel)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].publicId").value(SERVICIO_REPARACION_PUBLIC_ID.toString()))
+                .andExpect(jsonPath("$[0].nombre").value("Gomería Del Centro"))
+                .andExpect(jsonPath("$[0].cantidadNeumaticosEnReparacion").value(2))
+                .andExpect(jsonPath("$[0].id").doesNotExist())
+                .andExpect(jsonPath("$[0].email").doesNotExist())
+                .andDo(document("servicio-reparacion-listar",
+                        preprocessRequest(prettyPrint()),
+                        preprocessResponse(prettyPrint()),
+                        responseFields(
+                                fieldWithPath("[].publicId").description("Identificador público"),
+                                fieldWithPath("[].nombre").description("Nombre"),
+                                fieldWithPath("[].cantidadNeumaticosEnReparacion")
+                                        .description("Neumáticos derivados hoy al servicio"))));
+    }
+
+    @Test
+    @DisplayName("GET sin `page` (aun con otros parámetros): sigue siendo la lista completa, sin paginar")
+    void sinPageNoCambiaElListado() throws Exception {
+        when(servicioReparacionService.listarServicios()).thenReturn(List.of(servicioReparacionListado()));
+
+        mockMvc.perform(get(SERVICIOS).with(usuario("ROLE_LECTOR")).param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[0].domicilio").doesNotExist())
+                .andExpect(jsonPath("$.content").doesNotExist());
+
+        verify(servicioReparacionService, never()).listarServiciosPaginados(any(Pageable.class));
+    }
+
+    private void devolverPagina(ServicioReparacion servicio, DomicilioResponseDTO domicilio) {
+        when(servicioReparacionService.listarServiciosPaginados(any(Pageable.class))).thenReturn(
+                new PageImpl<>(List.of(servicioReparacionOpcion(servicio, domicilio)), PageRequest.of(0, 10), 1));
+    }
+
+    private Pageable pageableUsado() {
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(servicioReparacionService).listarServiciosPaginados(pageable.capture());
+        return pageable.getValue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "ROLE_LECTOR", "ROLE_EDITOR", "ROLE_ADMINISTRADOR" })
+    @DisplayName("GET ?page: 200 para cualquier nivel")
+    void listaPaginadaCualquierNivel(String nivel) throws Exception {
+        devolverPagina(servicioReparacion(servicioReparacionRequest()), null);
+
+        mockMvc.perform(get(SERVICIOS).with(usuario(nivel)).param("page", "0")).andExpect(status().isOk());
+
+        assertThat(pageableUsado().getPageSize()).isEqualTo(PaginacionConfig.TAMANIO_PAGINA_POR_DEFECTO);
+    }
+
+    @Test
+    @DisplayName("GET ?page: página de servicios con carga y domicilio, sin ids internos")
+    void listaPaginada() throws Exception {
+        devolverPagina(servicioReparacion(servicioReparacionRequest()),
+                domicilioResponse(domicilio(servicioReparacionRequest().domicilio())));
+
+        mockMvc.perform(get(SERVICIOS).with(usuario("ROLE_LECTOR")).param("page", "0").param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].publicId").value(SERVICIO_REPARACION_PUBLIC_ID.toString()))
+                .andExpect(jsonPath("$.content[0].nombre").value("Gomería Del Centro"))
+                .andExpect(jsonPath("$.content[0].cantidadNeumaticosEnReparacion").value(0))
+                .andExpect(jsonPath("$.content[0].domicilio.calle").isNotEmpty())
+                .andExpect(jsonPath("$.content[0].domicilio.localidad").isNotEmpty())
+                .andExpect(jsonPath("$.content[0].id").doesNotExist())
+                .andExpect(jsonPath("$.content[0].domicilioId").doesNotExist())
+                .andExpect(jsonPath("$.content[0].email").doesNotExist())
+                .andExpect(jsonPath("$.page.totalElements").value(1))
+                .andDo(document("servicios-reparacion-listar-paginado",
+                        preprocessRequest(prettyPrint()),
+                        preprocessResponse(prettyPrint()),
+                        queryParameters(
+                                parameterWithName("page").description("Página, desde 0"),
+                                parameterWithName("size").description("Tamaño de página (10 por defecto, máximo 20)")),
+                        responseFields(
+                                fieldWithPath("content[].publicId").description("Identificador público"),
+                                fieldWithPath("content[].nombre").description("Nombre del servicio"),
+                                fieldWithPath("content[].cantidadNeumaticosEnReparacion")
+                                        .description("Neumáticos derivados hoy al servicio"),
+                                fieldWithPath("content[].domicilio.calle").description("Calle"),
+                                fieldWithPath("content[].domicilio.altura").description("Altura"),
+                                fieldWithPath("content[].domicilio.piso").description("Piso").optional()
+                                        .type(JsonFieldType.STRING),
+                                fieldWithPath("content[].domicilio.departamento").description("Departamento").optional()
+                                        .type(JsonFieldType.STRING),
+                                fieldWithPath("content[].domicilio.localidad").description("Localidad"),
+                                fieldWithPath("content[].domicilio.codigoPostal").description("Código postal").optional()
+                                        .type(JsonFieldType.STRING),
+                                fieldWithPath("content[].domicilio.provinciaId").description("Id de la provincia"),
+                                fieldWithPath("content[].domicilio.provincia").description("Nombre de la provincia"),
+                                fieldWithPath("page.size").description("Tamaño de página"),
+                                fieldWithPath("page.number").description("Número de página, desde 0"),
+                                fieldWithPath("page.totalElements").description("Total de servicios activos"),
+                                fieldWithPath("page.totalPages").description("Total de páginas"))));
+
+        assertThat(pageableUsado().getPageSize()).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("GET ?page: un servicio sin domicilio sale con domicilio nulo")
+    void listaPaginadaSinDomicilio() throws Exception {
+        devolverPagina(servicioReparacion(servicioReparacionRequest("Gomería Sin Datos", null, null, null)), null);
+
+        mockMvc.perform(get(SERVICIOS).with(usuario("ROLE_LECTOR")).param("page", "0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].domicilio").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    @DisplayName("GET ?page: un tamaño mayor al máximo se acota")
+    void listaPaginadaTamanioMaximo() throws Exception {
+        devolverPagina(servicioReparacion(servicioReparacionRequest()), null);
+
+        mockMvc.perform(get(SERVICIOS).with(usuario("ROLE_LECTOR")).param("page", "0").param("size", "500"))
+                .andExpect(status().isOk());
+
+        assertThat(pageableUsado().getPageSize()).isEqualTo(PaginacionConfig.TAMANIO_PAGINA_MAXIMO);
+    }
+
+    @Test
+    @DisplayName("GET ?page: 401 sin token")
+    void listarPaginadoSinToken() throws Exception {
+        mockMvc.perform(get(SERVICIOS).param("page", "0")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(servicioReparacionService);
+    }
+
+    @Test
+    @DisplayName("401 al listar sin token")
+    void listaSinToken() throws Exception {
+        mockMvc.perform(get(SERVICIOS)).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(servicioReparacionService);
     }
 
     @Test

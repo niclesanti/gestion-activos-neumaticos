@@ -1,6 +1,7 @@
 package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.controller;
 
 import java.net.URI;
+import java.util.List;
 
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
@@ -23,6 +24,8 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.Fil
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.RegistroAuditoriaDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.OpenApiConfig;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.ExceptionInfo;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionListadoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.service.ServicioReparacionService;
@@ -77,6 +80,43 @@ public class ServicioReparacionController {
                 .buildAndExpand(creado.publicId())
                 .toUri();
         return ResponseEntity.created(ubicacion).body(creado);
+    }
+
+    @GetMapping
+    @PreAuthorize("hasRole('LECTOR')")
+    @Operation(
+            summary = "Listar servicios de reparación",
+            description = "Devuelve los servicios activos con su cantidad de neumáticos en reparación, ordenados "
+                    + "por nombre y sin paginar, sin domicilio. El envío de un neumático a reparación "
+                    + "(HU-36) usa la versión paginada (`page`). Cualquier nivel de acceso.",
+            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Listado de servicios (puede estar vacío)"),
+            @ApiResponse(responseCode = "401", description = "Token ausente, inválido, expirado o revocado",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class)))
+    })
+    public ResponseEntity<List<ServicioReparacionListadoDTO>> listar() {
+        return ResponseEntity.ok(servicioReparacionService.listarServicios());
+    }
+
+    /** Mismo recurso que {@link #listar()}: con el parámetro {@code page} la respuesta es paginada. */
+    @GetMapping(params = "page")
+    @PreAuthorize("hasRole('LECTOR')")
+    @Operation(
+            summary = "Listar servicios de reparación, paginados",
+            description = "Con el parámetro `page`, devuelve una página de servicios activos con su cantidad de "
+                    + "neumáticos en reparación y su domicilio (si lo tienen). El orden es fijo (por nombre) y se "
+                    + "ignora cualquier `sort`. Tamaño de página 10 por defecto y 20 como máximo. Lo usa el envío "
+                    + "de un neumático a reparación (HU-36). Cualquier nivel de acceso.",
+            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de servicios (puede estar vacía)"),
+            @ApiResponse(responseCode = "401", description = "Token ausente, inválido, expirado o revocado",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class)))
+    })
+    public ResponseEntity<Page<ServicioReparacionOpcionDTO>> listarPaginado(
+            @ParameterObject @PageableDefault(size = PaginacionConfig.TAMANIO_PAGINA_POR_DEFECTO) Pageable pageable) {
+        return ResponseEntity.ok(servicioReparacionService.listarServiciosPaginados(pageable));
     }
 
     @GetMapping("/auditoria")
