@@ -171,8 +171,10 @@ class DetalleNeumaticoIntegrationTests {
 		UUID publicId = insertarNeumatico("SER-004", "HOMBROS", SituacionOperativa.EN_REPARACION, null, null,
 				servicioId, false);
 
+		UUID servicioPublicId = owner.queryForObject(
+				"SELECT public_id FROM reparacion.servicios_reparacion WHERE id = ?", UUID.class, servicioId);
 		assertThat(neumaticoService.obtenerDetalle(publicId).ubicacion())
-				.isEqualTo(UbicacionOperativaDTO.deServicio("Gomería Sur"));
+				.isEqualTo(UbicacionOperativaDTO.deServicio(servicioPublicId, "Gomería Sur"));
 	}
 
 	@Test

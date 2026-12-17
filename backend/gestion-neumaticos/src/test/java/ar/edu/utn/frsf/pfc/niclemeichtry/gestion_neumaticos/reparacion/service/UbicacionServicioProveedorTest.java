@@ -31,11 +31,11 @@ class UbicacionServicioProveedorTest {
     }
 
     @Test
-    void devuelveElNombreDelServicio() {
+    void devuelveNombreEIdentificadorDelServicio() {
         ServicioReparacion servicio = servicioReparacion(servicioReparacionRequest());
         when(servicioRepository.findById(SERVICIO_ID)).thenReturn(Optional.of(servicio));
 
-        assertThat(proveedor.buscar(SERVICIO_ID)).contains(UbicacionOperativaDTO.deServicio(servicio.getNombre()));
+        assertThat(proveedor.buscar(SERVICIO_ID)).contains(UbicacionOperativaDTO.deServicio(servicio.getPublicId(), servicio.getNombre()));
     }
 
     @Test

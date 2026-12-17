@@ -6,6 +6,8 @@ import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFacto
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.auditor;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoAsignacion;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoCompra;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoEnvioReparacion;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoEnvioReparacionDTO;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoStock;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.eventoStockDTO;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -88,6 +90,20 @@ class HistorialNeumaticoServiceImplTest {
         Page<EventoNeumaticoDTO> pagina = servicio().listarEventos(NEUMATICO_MONTADO_PUBLIC_ID, PageRequest.of(0, 10));
 
         assertThat(pagina.getContent()).containsExactly(eventoStockDTO());
+    }
+
+    @Test
+    @DisplayName("un envío a reparación del historial sale con su servicio, su tipo y su firmante")
+    void eventoDeEnvioAReparacion() {
+        when(neumaticoApi.buscarIdActivoPorPublicId(NEUMATICO_MONTADO_PUBLIC_ID)).thenReturn(NEUMATICO_MONTADO_ID);
+        when(eventoNeumaticoRepository.findByNeumaticoId(eq(NEUMATICO_MONTADO_ID), any(Pageable.class)))
+                .thenReturn(new PageImpl<EventoNeumatico>(List.of(eventoEnvioReparacion())));
+        when(auditoresResolver.resolver(Set.of(AUDITOR_PUBLIC_ID)))
+                .thenReturn(Map.of(AUDITOR_PUBLIC_ID, auditor()));
+
+        Page<EventoNeumaticoDTO> pagina = servicio().listarEventos(NEUMATICO_MONTADO_PUBLIC_ID, PageRequest.of(0, 10));
+
+        assertThat(pagina.getContent()).containsExactly(eventoEnvioReparacionDTO());
     }
 
     @Test

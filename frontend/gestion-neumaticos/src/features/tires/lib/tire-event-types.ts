@@ -5,6 +5,7 @@ import {
   CircleArrowUp,
   ShoppingCart,
   Warehouse,
+  Wrench,
   type LucideIcon,
 } from "lucide-react"
 
@@ -17,6 +18,8 @@ type TiresKey = ParseKeys<"tires">
 export type TireEventRow = {
   labelKey: TiresKey
   value: string | null
+  /** Clave i18n del valor, para los que se traducen (tiene prioridad sobre `value`). */
+  valueKey?: TiresKey
   required?: boolean
 }
 
@@ -88,6 +91,26 @@ const EVENT_TYPES: Record<string, TireEventType> = {
       {
         labelKey: "history.fields.storageCenter",
         value: event.centroAlmacenamiento,
+        required: true,
+      },
+    ],
+  },
+  ENVIO_REPARACION: {
+    icon: Wrench,
+    labelKey: "history.types.ENVIO_REPARACION",
+    summary: (event) => event.servicioReparacion,
+    rows: (event) => [
+      {
+        labelKey: "history.fields.repairService",
+        value: event.servicioReparacion,
+        required: true,
+      },
+      {
+        labelKey: "history.fields.repairType",
+        value: null,
+        valueKey: event.tipoReparacion
+          ? `repair.types.${event.tipoReparacion}`
+          : undefined,
         required: true,
       },
     ],

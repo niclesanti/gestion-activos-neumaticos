@@ -16,6 +16,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dt
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.EstadoNeumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.SituacionOperativa;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.TipoReparacion;
 
 public interface NeumaticoService {
 
@@ -75,6 +76,26 @@ public interface NeumaticoService {
      *         si está montado, en reparación o de baja, o ya está en ese mismo centro.
      */
     NeumaticoDetalleDTO ingresarACentro(UUID publicId, UUID centroPublicId, String usuario);
+
+    /**
+     * Envía un neumático a un servicio de reparación (HU-36). Sirve para el que está en espera o en stock:
+     * si estaba en stock, el centro lo descuenta; el servicio suma uno a sus neumáticos en reparación; el
+     * neumático queda {@code EN_REPARACION} en ese servicio, sin tocar su estado técnico ni sus recapados,
+     * y se publica el evento {@code NeumaticoEnviadoAReparacion}, que trazabilidad registra de forma asíncrona.
+     *
+     * @param publicId         identificador público del neumático.
+     * @param servicioPublicId identificador público del servicio de destino.
+     * @param tipo             tipo de reparación solicitada.
+     * @param comentario       observación opcional del envío (vacío equivale a no tenerla).
+     * @param usuario          identificador público del usuario que registra el envío.
+     * @return la ficha actualizada del neumático.
+     * @throws ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException
+     *         si el neumático no existe o tiene baja lógica, o el servicio no existe o está dado de baja.
+     * @throws ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.NeumaticoNoDisponibleException
+     *         si está montado (hay que desmontarlo primero), ya en reparación o de baja.
+     */
+    NeumaticoDetalleDTO enviarAReparacion(UUID publicId, UUID servicioPublicId, TipoReparacion tipo,
+            String comentario, String usuario);
 
     /** Marcas de neumáticos disponibles, ordenadas por nombre. */
     List<MarcaNeumaticoResponseDTO> listarMarcas();

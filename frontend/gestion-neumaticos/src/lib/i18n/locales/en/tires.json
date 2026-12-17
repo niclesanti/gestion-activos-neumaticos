@@ -193,6 +193,11 @@
       "storeBlocked": {
         "MONTADO": "Unmount it from the unit first",
         "EN_REPARACION": "Check it back in from repair first"
+      },
+      "repair": "Send to repair",
+      "repairBlocked": {
+        "MONTADO": "Unmount the tire first",
+        "EN_REPARACION": "It is already in repair"
       }
     },
     "notFound": {
@@ -239,7 +244,7 @@
     "listLabel": "Tire events",
     "empty": {
       "title": "No events yet",
-      "description": "Once the tire is bought, mounted, unmounted or stored in a center, it will show up here."
+      "description": "Once the tire is bought, mounted, unmounted, stored in a center or sent to repair, it will show up here."
     },
     "error": {
       "title": "The history could not be loaded",
@@ -253,7 +258,8 @@
       "ASIGNACION": "Mounting",
       "DESASIGNACION": "Unmounting",
       "ENVIO_STOCK": "Stock entry",
-      "generic": "Event"
+      "generic": "Event",
+      "ENVIO_REPARACION": "Sent to repair"
     },
     "fields": {
       "supplier": "Supplier",
@@ -263,7 +269,9 @@
       "driver": "Driver",
       "comment": "Comment",
       "registeredBy": "Recorded by",
-      "date": "Date and time"
+      "date": "Date and time",
+      "repairService": "Repair service",
+      "repairType": "Repair type"
     }
   },
   "store": {
@@ -296,6 +304,50 @@
       "notFound": "The tire or the center no longer exists. Choose another center.",
       "forbidden": "You are not allowed to store tires in a center.",
       "unexpected": "The tire could not be stored. Try again."
+    }
+  },
+  "repair": {
+    "title": "Send {{serial}} to repair",
+    "description": "Choose the repair service and what needs to be done.",
+    "leavesCenter": "Leaves: {{center}}. Choose the service and what needs to be done.",
+    "service": {
+      "label": "Repair service",
+      "load": "{{count}} in repair",
+      "loadMoreError": "More services could not be loaded.",
+      "empty": {
+        "title": "There are no repair services",
+        "description": "Register a service in Settings to be able to send tires."
+      },
+      "error": {
+        "title": "Could not load the services",
+        "description": "Check your connection and try again."
+      }
+    },
+    "type": {
+      "label": "Repair type"
+    },
+    "types": {
+      "HOMBROS": "Shoulders",
+      "RECAPADO": "Retreading",
+      "VULCANIZADO": "Vulcanizing",
+      "OTROS": "Other"
+    },
+    "comment": {
+      "label": "Comment (optional)",
+      "placeholder": "Details of the request to the service"
+    },
+    "cancel": "Cancel",
+    "confirm": "Send to repair",
+    "submitting": "Sending…",
+    "feedback": {
+      "sent": "Tire sent to repair",
+      "description": "{{serial}} is now at {{service}}."
+    },
+    "errors": {
+      "conflict": "The tire can no longer be sent to repair. Check its current status.",
+      "notFound": "The tire or the service no longer exist. Choose another service.",
+      "forbidden": "You do not have permission to send tires to repair.",
+      "unexpected": "Could not send the tire to repair. Try again."
     }
   }
 }
