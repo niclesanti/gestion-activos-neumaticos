@@ -104,10 +104,6 @@ public class Neumatico extends AuditableEntity {
         this.centroAlmacenamientoId = null;
     }
 
-    public void enviarNeumaticoReparacion(Long servicioReparacionId) {
-        this.servicioReparacionId = servicioReparacionId;
-    }
-
     public void reingresarNeumatico() {
         this.servicioReparacionId = null;
     }
@@ -148,6 +144,18 @@ public class Neumatico extends AuditableEntity {
         this.centroAlmacenamientoId = centroId;
         this.slotMontadoId = null;
         this.servicioReparacionId = null;
+    }
+
+    /**
+     * Lo deja en el servicio de reparación (HU-36): ya no está en espera ni en un centro o slot. El estado
+     * técnico y los recapados no cambian: eso ocurre recién al volver de la reparación.
+     */
+    public void enviarAReparacion(Long servicioId) {
+        this.situacionOperativaVigente = SituacionOperativa.EN_REPARACION;
+        this.enEspera = false;
+        this.servicioReparacionId = servicioId;
+        this.centroAlmacenamientoId = null;
+        this.slotMontadoId = null;
     }
 
     /** Lo saca de su slot y lo deja en espera de que se opere con él. */

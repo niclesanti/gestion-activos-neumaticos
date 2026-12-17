@@ -1,8 +1,14 @@
 package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.service;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +21,8 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.Fil
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.OrdenAuditoria;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.RegistroAuditoriaDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadDuplicadaException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionListadoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.entity.ServicioReparacion;
@@ -69,6 +77,34 @@ public class ServicioReparacionServiceImpl implements ServicioReparacionService 
                 ? null
                 : domicilioApi.buscarDomicilio(servicio.getDomicilioId()).orElse(null);
         return servicioReparacionMapper.toResponseDTO(servicio, domicilio);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ServicioReparacionListadoDTO> listarServicios() {
+        List<ServicioReparacionListadoDTO> servicios = servicioReparacionRepository
+                .findAllByDeletedAtIsNullOrderByNombreAsc().stream()
+                .map(servicioReparacionMapper::toListadoDTO)
+                .toList();
+        log.debug("Servicios de reparación listados: {}", servicios.size());
+        return servicios;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ServicioReparacionOpcionDTO> listarServiciosPaginados(Pageable pageable) {
+        log.debug("Listando servicios de reparación (página {}, tamaño {})", pageable.getPageNumber(),
+                pageable.getPageSize());
+        Pageable ordenado = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                Sort.by("nombre", "id"));
+        Page<ServicioReparacion> pagina = servicioReparacionRepository.findByDeletedAtIsNull(ordenado);
+        // El domicilio es opcional en un servicio: solo se piden los que lo tienen.
+        Map<Long, DomicilioResponseDTO> domicilios = domicilioApi.buscarDomicilios(
+                pagina.stream().map(ServicioReparacion::getDomicilioId).filter(Objects::nonNull).toList());
+        log.debug("Servicios de reparación listados: {} de {}", pagina.getNumberOfElements(),
+                pagina.getTotalElements());
+        return pagina.map(servicio -> servicioReparacionMapper.toOpcionDTO(servicio,
+                servicio.getDomicilioId() == null ? null : domicilios.get(servicio.getDomicilioId())));
     }
 
     @Override

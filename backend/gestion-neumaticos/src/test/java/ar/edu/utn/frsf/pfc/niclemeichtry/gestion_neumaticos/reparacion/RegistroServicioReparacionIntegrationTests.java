@@ -5,9 +5,13 @@ import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFacto
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +20,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -25,6 +31,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestcontainersConfig
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.api.DomicilioResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadDuplicadaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.service.ServicioReparacionService;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.usuarios.domain.entity.NivelAcceso;
@@ -124,6 +131,40 @@ class RegistroServicioReparacionIntegrationTests {
 				.isInstanceOf(EntidadNoEncontradaException.class);
 		assertThat(owner.queryForObject("SELECT count(*) FROM reparacion.servicios_reparacion WHERE nombre = ?",
 				Integer.class, otro)).isZero();
+	}
+
+	@Test
+	@DisplayName("el lector pagina los servicios por nombre sin repetir ni saltear, cada uno con su domicilio si lo tiene")
+	void listaPaginada() {
+		autenticar(NivelAcceso.ROLE_EDITOR);
+		String prefijo = "Gomería " + UUID.randomUUID() + " ";
+		Long santaFe = provincia("Santa Fe");
+		List<ServicioReparacionResponseDTO> creados = IntStream.rangeClosed(1, 3)
+				.mapToObj(numero -> servicioReparacionService.registrarServicioReparacion(
+						servicioReparacionRequest(prefijo + numero, null, null,
+								numero == 3 ? null : domicilioRequest("Belgrano", String.valueOf(numero), null, null,
+										santaFe, "Rafaela", null)),
+						usuario.toString()))
+				.toList();
+		autenticar(NivelAcceso.ROLE_LECTOR);
+
+		List<ServicioReparacionOpcionDTO> todos = new ArrayList<>();
+		Page<ServicioReparacionOpcionDTO> pagina;
+		int numero = 0;
+		do {
+			pagina = servicioReparacionService.listarServiciosPaginados(PageRequest.of(numero++, 2));
+			todos.addAll(pagina.getContent());
+		} while (pagina.hasNext());
+
+		assertThat(todos).hasSize((int) pagina.getTotalElements());
+		assertThat(todos).extracting(ServicioReparacionOpcionDTO::publicId).doesNotHaveDuplicates();
+		assertThat(todos).filteredOn(servicio -> servicio.nombre().startsWith(prefijo))
+				.extracting(ServicioReparacionOpcionDTO::publicId,
+						servicio -> servicio.domicilio() == null ? null : servicio.domicilio().altura())
+				.containsExactly(
+						tuple(creados.get(0).publicId(), "1"),
+						tuple(creados.get(1).publicId(), "2"),
+						tuple(creados.get(2).publicId(), null));
 	}
 
 	@Test

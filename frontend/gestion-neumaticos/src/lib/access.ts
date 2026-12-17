@@ -86,6 +86,8 @@ export const ACTION_ACCESS = {
   "storageCenters.create": ADMIN_AND_EDITOR,
   // Ingresar (o trasladar) un neumático a un centro de almacenamiento desde su ficha (HU-39).
   "tires.store": ADMIN_AND_EDITOR,
+  // Enviar un neumático a un servicio de reparación desde su ficha (HU-36).
+  "tires.repair": ADMIN_AND_EDITOR,
 } as const satisfies Record<string, readonly AccessLevel[]>
 
 export type AppAction = keyof typeof ACTION_ACCESS

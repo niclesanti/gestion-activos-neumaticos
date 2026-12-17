@@ -4,6 +4,7 @@ import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFacto
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilioRequest;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilioResponse;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacion;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionOpcion;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionRequest;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionResponse;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,6 +12,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.api.DomicilioResponseDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionListadoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.entity.ServicioReparacion;
@@ -33,6 +36,30 @@ class ServicioReparacionMapperTest {
         assertThat(servicio.getPublicId()).isNull();
         assertThat(servicio.getDomicilioId()).isNull();
         assertThat(servicio.getCantidadNeumaticosEnReparacion()).isZero();
+    }
+
+    @Test
+    void toListadoDTOCopiaIdentificadorNombreYCarga() {
+        ServicioReparacion servicio = servicioReparacion(servicioReparacionRequest());
+        servicio.enviarNeumaticoReparacion();
+
+        assertThat(mapper.toListadoDTO(servicio)).isEqualTo(new ServicioReparacionListadoDTO(
+                servicio.getPublicId(), servicio.getNombre(), 1));
+        assertThat(mapper.toListadoDTO(null)).isNull();
+        assertThat(mapper.toListadoDTO(new ServicioReparacion()).nombre()).isNull();
+    }
+
+    @Test
+    void toOpcionDTOCopiaNombreCargaYDomicilio() {
+        ServicioReparacion servicio = servicioReparacion(servicioReparacionRequest());
+        servicio.enviarNeumaticoReparacion();
+        DomicilioResponseDTO domicilio = domicilioResponse(domicilio(domicilioRequest()));
+
+        assertThat(mapper.toOpcionDTO(servicio, domicilio)).isEqualTo(servicioReparacionOpcion(servicio, domicilio));
+        assertThat(mapper.toOpcionDTO(servicio, null).domicilio()).isNull();
+        assertThat(mapper.toOpcionDTO(null, null)).isNull();
+        assertThat(mapper.toOpcionDTO(new ServicioReparacion(), null))
+                .isEqualTo(new ServicioReparacionOpcionDTO(null, null, 0, null));
     }
 
     @Test

@@ -135,7 +135,7 @@ function TireEventItem({
   const summary = type.summary(event)
   const rows = type
     .rows(event)
-    .filter((row) => row.value !== null || row.required)
+    .filter((row) => row.value !== null || row.valueKey || row.required)
   const author = event.registradoPor
   const authorName = author
     ? (author.nombreApellido ??
@@ -166,7 +166,11 @@ function TireEventItem({
             <DetailRow
               key={row.labelKey}
               label={t(row.labelKey)}
-              value={row.value ?? t("detail.notRegistered")}
+              value={
+                row.valueKey
+                  ? t(row.valueKey)
+                  : (row.value ?? t("detail.notRegistered"))
+              }
             />
           ))}
           {event.comentario ? (

@@ -3,6 +3,8 @@ package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.service;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilio;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilioRequest;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilioResponse;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacion;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionOpcion;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,6 +31,8 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.api.Domicilio
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.api.DomicilioResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadDuplicadaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionListadoDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.entity.ServicioReparacion;
@@ -39,6 +43,7 @@ import static org.mockito.ArgumentMatchers.eq;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Nested;
 import org.mockito.ArgumentMatchers;
@@ -167,6 +172,56 @@ class ServicioReparacionServiceImplTest {
         guardarAsignandoIds();
 
         assertThat(servicio.registrarServicioReparacion(request, USUARIO).domicilio()).isNull();
+    }
+
+    @Test
+    @DisplayName("listarServicios: devuelve los activos ordenados por nombre con su carga, sin contacto")
+    void listaLosActivos() {
+        ServicioReparacion activo = servicioReparacion(servicioReparacionRequest());
+        activo.enviarNeumaticoReparacion();
+        when(servicioReparacionRepository.findAllByDeletedAtIsNullOrderByNombreAsc()).thenReturn(List.of(activo));
+
+        assertThat(servicio.listarServicios()).containsExactly(
+                new ServicioReparacionListadoDTO(activo.getPublicId(), activo.getNombre(), 1));
+    }
+
+    @Test
+    @DisplayName("listarServicios: sin servicios activos devuelve una lista vacía")
+    void listaVacia() {
+        when(servicioReparacionRepository.findAllByDeletedAtIsNullOrderByNombreAsc()).thenReturn(List.of());
+
+        assertThat(servicio.listarServicios()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("paginado: orden fijo (nombre e id) aunque se pida otro, con carga y domicilio por lote")
+    void listaServiciosPaginados() {
+        ServicioReparacion conDomicilio = servicioReparacion(servicioReparacionRequest());
+        DomicilioResponseDTO domicilio = domicilioResponse(domicilio(domicilioRequest()));
+        PageRequest ordenado = PageRequest.of(1, 10, Sort.by("nombre", "id"));
+        when(servicioReparacionRepository.findByDeletedAtIsNull(ordenado))
+                .thenReturn(new PageImpl<>(List.of(conDomicilio), ordenado, 11));
+        when(domicilioApi.buscarDomicilios(List.of(DOMICILIO_ID))).thenReturn(Map.of(DOMICILIO_ID, domicilio));
+
+        Page<ServicioReparacionOpcionDTO> pagina = servicio.listarServiciosPaginados(
+                PageRequest.of(1, 10, Sort.by("cantidadNeumaticosEnReparacion").descending()));
+
+        assertThat(pagina.getContent()).containsExactly(servicioReparacionOpcion(conDomicilio, domicilio));
+        assertThat(pagina.getTotalElements()).isEqualTo(11);
+    }
+
+    @Test
+    @DisplayName("paginado: el servicio sin domicilio sale sin él y no se pide ningún id nulo")
+    void listaServiciosPaginadosSinDomicilio() {
+        ServicioReparacion sinDomicilio = servicioReparacion(
+                servicioReparacionRequest(NOMBRE, null, null, null));
+        PageRequest ordenado = PageRequest.of(0, 10, Sort.by("nombre", "id"));
+        when(servicioReparacionRepository.findByDeletedAtIsNull(ordenado))
+                .thenReturn(new PageImpl<>(List.of(sinDomicilio), ordenado, 1));
+        when(domicilioApi.buscarDomicilios(List.of())).thenReturn(Map.of());
+
+        assertThat(servicio.listarServiciosPaginados(PageRequest.of(0, 10)).getContent())
+                .containsExactly(servicioReparacionOpcion(sinDomicilio, null));
     }
 
     @Test

@@ -1,6 +1,8 @@
 package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.controller;
 
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.CENTRO_ALMACENAMIENTO_PUBLIC_ID;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.SERVICIO_REPARACION_PUBLIC_ID;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.envioReparacionRequest;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.ingresoCentroRequest;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumatico;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumaticoDetalle;
@@ -75,6 +77,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoE
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.NeumaticoNoDisponibleException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.ParametroInvalidoException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.UbicacionOperativaDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.EnvioReparacionRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.MarcaNeumaticoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoDetalleDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoListadoDTO;
@@ -82,6 +85,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dt
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.EstadoNeumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.Neumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.SituacionOperativa;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.TipoReparacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.service.NeumaticoService;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.security.NivelAccesoVigente;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.security.SecurityConfig;
@@ -495,7 +499,10 @@ class NeumaticoControllerTest {
                                             .description("Identificador público del centro (si está en stock)").optional()
                                             .type(JsonFieldType.STRING),
                                     fieldWithPath("ubicacion.servicioReparacion")
-                                            .description("Nombre del servicio (si está en reparación)").optional())));
+                                            .description("Nombre del servicio (si está en reparación)").optional(),
+                                    fieldWithPath("ubicacion.servicioReparacionPublicId")
+                                            .description("Identificador público del servicio (si está en reparación)").optional()
+                                            .type(JsonFieldType.STRING))));
         }
 
         @Test
@@ -569,6 +576,182 @@ class NeumaticoControllerTest {
     }
 
     @Nested
+    @DisplayName("PUT /api/v1/neumaticos/{publicId}/servicio-reparacion")
+    class EnviarAReparacion {
+
+        private static final String ENVIO = NEUMATICOS + "/{publicId}/servicio-reparacion";
+
+        @ParameterizedTest
+        @ValueSource(strings = { "ROLE_EDITOR", "ROLE_ADMINISTRADOR" })
+        @DisplayName("CA5: 200 con la ficha en reparación; el usuario es el sub del token")
+        void envia(String nivel) throws Exception {
+            Neumatico neumatico = neumaticoEn(SituacionOperativa.EN_REPARACION);
+            NeumaticoDetalleDTO detalle = new NeumaticoDetalleDTO(neumatico.getPublicId(), neumatico.getNumeroSerie(),
+                    "Fate", neumatico.getEstadoActual(), SituacionOperativa.EN_REPARACION, 0f, 0f,
+                    neumatico.getTipoOrigen(), neumatico.getTipoActual(), 0, null,
+                    UbicacionOperativaDTO.deServicio(SERVICIO_REPARACION_PUBLIC_ID, "Gomería Del Centro"));
+            EnvioReparacionRequestDTO request = envioReparacionRequest();
+            when(neumaticoService.enviarAReparacion(neumatico.getPublicId(), request.servicioPublicId(),
+                    TipoReparacion.RECAPADO, request.comentario(), USUARIO.toString())).thenReturn(detalle);
+
+            mockMvc.perform(put(ENVIO, neumatico.getPublicId()).with(usuario(nivel))
+                            .contentType(MediaType.APPLICATION_JSON).content(json(request)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.publicId").value(neumatico.getPublicId().toString()))
+                    .andExpect(jsonPath("$.situacionOperativaVigente").value("EN_REPARACION"))
+                    .andExpect(jsonPath("$.ubicacion.servicioReparacion").value("Gomería Del Centro"))
+                    .andExpect(jsonPath("$.ubicacion.servicioReparacionPublicId")
+                            .value(SERVICIO_REPARACION_PUBLIC_ID.toString()))
+                    .andExpect(jsonPath("$.id").doesNotExist())
+                    .andDo(document("neumatico-enviar-reparacion",
+                            preprocessRequest(prettyPrint()),
+                            preprocessResponse(prettyPrint()),
+                            pathParameters(parameterWithName("publicId").description("Identificador público del neumático")),
+                            requestFields(
+                                    fieldWithPath("servicioPublicId")
+                                            .description("Identificador público del servicio de destino"),
+                                    fieldWithPath("tipoReparacion")
+                                            .description("HOMBROS, RECAPADO, VULCANIZADO u OTROS"),
+                                    fieldWithPath("comentario")
+                                            .description("Observación del envío (opcional, hasta 512 caracteres)")
+                                            .optional()),
+                            responseFields(
+                                    fieldWithPath("publicId").description("Identificador público"),
+                                    fieldWithPath("numeroSerie").description("Número de serie (puede ser null)").optional(),
+                                    fieldWithPath("marca").description("Nombre de la marca"),
+                                    fieldWithPath("estadoActual").description("Estado técnico (no cambia con el envío)"),
+                                    fieldWithPath("situacionOperativaVigente").description("EN_REPARACION tras el envío"),
+                                    fieldWithPath("kilometrajeTotal").description("Kilometraje total (puede ser null)").optional(),
+                                    fieldWithPath("kilometrajeUltimaReparacion")
+                                            .description("Kilometraje desde la última reparación (puede ser null)").optional(),
+                                    fieldWithPath("tipoOrigen").description("Tipo de eje de origen"),
+                                    fieldWithPath("tipoActual").description("Tipo de eje actual"),
+                                    fieldWithPath("cantidadRecapados").description("Cantidad de recapados (puede ser null)").optional(),
+                                    fieldWithPath("comentario").description("Comentario (puede ser null)").optional(),
+                                    fieldWithPath("ubicacion").description("Ubicación operativa vigente"),
+                                    fieldWithPath("ubicacion.unidad").description("Patente de la unidad (si está montado)").optional(),
+                                    fieldWithPath("ubicacion.posicion").description("Código de la posición (si está montado)").optional(),
+                                    fieldWithPath("ubicacion.centroAlmacenamiento")
+                                            .description("Nombre del centro (si está en stock)").optional(),
+                                    fieldWithPath("ubicacion.centroAlmacenamientoPublicId")
+                                            .description("Identificador público del centro (si está en stock)").optional()
+                                            .type(JsonFieldType.STRING),
+                                    fieldWithPath("ubicacion.servicioReparacion")
+                                            .description("Nombre del servicio de destino").optional(),
+                                    fieldWithPath("ubicacion.servicioReparacionPublicId")
+                                            .description("Identificador público del servicio (si está en reparación)").optional()
+                                            .type(JsonFieldType.STRING))));
+        }
+
+        @Test
+        @DisplayName("el comentario es opcional: sin él llega null al servicio")
+        void sinComentario() throws Exception {
+            UUID publicId = UUID.randomUUID();
+            Neumatico neumatico = neumaticoEn(SituacionOperativa.EN_REPARACION);
+            when(neumaticoService.enviarAReparacion(eq(publicId), eq(SERVICIO_REPARACION_PUBLIC_ID),
+                    eq(TipoReparacion.HOMBROS), isNull(), anyString()))
+                    .thenReturn(new NeumaticoDetalleDTO(publicId, null, "Fate", neumatico.getEstadoActual(),
+                            SituacionOperativa.EN_REPARACION, null, null, neumatico.getTipoOrigen(),
+                            neumatico.getTipoActual(), null, null, UbicacionOperativaDTO.vacia()));
+
+            mockMvc.perform(put(ENVIO, publicId).with(usuario("ROLE_EDITOR"))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"servicioPublicId\":\"" + SERVICIO_REPARACION_PUBLIC_ID
+                                    + "\",\"tipoReparacion\":\"HOMBROS\"}"))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("CA12: 403 para el lector, sin llegar al servicio")
+        void lectorNoEnvia() throws Exception {
+            mockMvc.perform(put(ENVIO, UUID.randomUUID()).with(usuario("ROLE_LECTOR"))
+                            .contentType(MediaType.APPLICATION_JSON).content(json(envioReparacionRequest())))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.status").value(403));
+
+            verifyNoInteractions(neumaticoService);
+        }
+
+        @Test
+        @DisplayName("401 sin token")
+        void sinToken() throws Exception {
+            mockMvc.perform(put(ENVIO, UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+                            .content(json(envioReparacionRequest())))
+                    .andExpect(status().isUnauthorized());
+
+            verifyNoInteractions(neumaticoService);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                "{}",
+                "{\"tipoReparacion\":\"RECAPADO\"}",
+                "{\"servicioPublicId\":\"0199e8a0-0000-7000-8000-000000000002\"}",
+                "{\"servicioPublicId\":\"0199e8a0-0000-7000-8000-000000000002\",\"tipoReparacion\":\"NINGUNO\"}",
+                "{\"servicioPublicId\":\"no-es-uuid\",\"tipoReparacion\":\"RECAPADO\"}"
+        })
+        @DisplayName("CA8: 400 sin servicio, sin tipo o con un tipo fuera de la lista, sin llegar al servicio")
+        void cuerpoInvalido(String cuerpo) throws Exception {
+            mockMvc.perform(put(ENVIO, UUID.randomUUID()).with(usuario("ROLE_EDITOR"))
+                            .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(neumaticoService);
+        }
+
+        @Test
+        @DisplayName("CA8: 400 si el comentario supera los 512 caracteres")
+        void comentarioLargo() throws Exception {
+            EnvioReparacionRequestDTO request = new EnvioReparacionRequestDTO(SERVICIO_REPARACION_PUBLIC_ID,
+                    TipoReparacion.OTROS, "x".repeat(513));
+
+            mockMvc.perform(put(ENVIO, UUID.randomUUID()).with(usuario("ROLE_EDITOR"))
+                            .contentType(MediaType.APPLICATION_JSON).content(json(request)))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(neumaticoService);
+        }
+
+        @Test
+        @DisplayName("400 si el identificador del neumático no es un UUID")
+        void identificadorInvalido() throws Exception {
+            mockMvc.perform(put(ENVIO, "no-es-uuid").with(usuario("ROLE_EDITOR"))
+                            .contentType(MediaType.APPLICATION_JSON).content(json(envioReparacionRequest())))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(neumaticoService);
+        }
+
+        @Test
+        @DisplayName("404 si el neumático o el servicio no existen")
+        void inexistente() throws Exception {
+            UUID publicId = UUID.randomUUID();
+            when(neumaticoService.enviarAReparacion(eq(publicId), any(), any(), any(), anyString()))
+                    .thenThrow(new EntidadNoEncontradaException("El servicio de reparación indicado no existe"));
+
+            mockMvc.perform(put(ENVIO, publicId).with(usuario("ROLE_EDITOR"))
+                            .contentType(MediaType.APPLICATION_JSON).content(json(envioReparacionRequest())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.message").value("El servicio de reparación indicado no existe"));
+        }
+
+        @Test
+        @DisplayName("CA10: 409 con ExceptionInfo que pide desmontar primero")
+        void montado() throws Exception {
+            UUID publicId = UUID.randomUUID();
+            when(neumaticoService.enviarAReparacion(eq(publicId), any(), any(), any(), anyString()))
+                    .thenThrow(new NeumaticoNoDisponibleException("Primero desmontá el neumático"));
+
+            mockMvc.perform(put(ENVIO, publicId).with(usuario("ROLE_EDITOR"))
+                            .contentType(MediaType.APPLICATION_JSON).content(json(envioReparacionRequest())))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.status").value(409))
+                    .andExpect(jsonPath("$.message").value("Primero desmontá el neumático"));
+        }
+
+    }
+
+    @Nested
     @DisplayName("GET /api/v1/neumaticos/{publicId}")
     class Detalle {
 
@@ -622,7 +805,10 @@ class NeumaticoControllerTest {
                                             .description("Identificador público del centro (si está en stock)").optional()
                                             .type(JsonFieldType.STRING),
                                     fieldWithPath("ubicacion.servicioReparacion")
-                                            .description("Nombre del servicio (si está en reparación)").optional())));
+                                            .description("Nombre del servicio (si está en reparación)").optional(),
+                                    fieldWithPath("ubicacion.servicioReparacionPublicId")
+                                            .description("Identificador público del servicio (si está en reparación)").optional()
+                                            .type(JsonFieldType.STRING))));
         }
 
         @ParameterizedTest

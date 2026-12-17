@@ -1,6 +1,11 @@
 import * as React from "react"
 
-import { ChevronDownIcon, CircleDotIcon, WarehouseIcon } from "lucide-react"
+import {
+  ChevronDownIcon,
+  CircleDotIcon,
+  WarehouseIcon,
+  WrenchIcon,
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Badge } from "@/components/ui/badge"
@@ -35,6 +40,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import type { TireDetail } from "@/features/tires/api/tires-api"
+import { SendToRepairDialog } from "@/features/tires/components/send-to-repair-dialog"
 import { StoreTireDialog } from "@/features/tires/components/store-tire-dialog"
 import { TireHistory } from "@/features/tires/components/tire-history"
 import { useTire } from "@/features/tires/hooks/use-tire"
@@ -60,8 +66,11 @@ export function TireDetailDialog({
   const { data, isPending, isError, error, refetch } = useTire(publicId)
   const accessLevel = useAccessLevel()
   const [storeOpen, setStoreOpen] = React.useState(false)
+  const [repairOpen, setRepairOpen] = React.useState(false)
   const title = data ? data.numeroSerie : serialNumber
   const canStore = data !== undefined && canPerform(accessLevel, "tires.store")
+  const canRepair =
+    data !== undefined && canPerform(accessLevel, "tires.repair")
   const detail = (
     <>
       {isPending ? (
@@ -129,6 +138,9 @@ export function TireDetailDialog({
             {canStore ? (
               <StoreAction tire={data} onOpen={() => setStoreOpen(true)} />
             ) : null}
+            {canRepair ? (
+              <RepairAction tire={data} onOpen={() => setRepairOpen(true)} />
+            ) : null}
             <DisabledActionButton
               label={t("detail.actions.location")}
               reason={t("detail.actions.comingSoon")}
@@ -141,6 +153,14 @@ export function TireDetailDialog({
           tire={data}
           open={storeOpen}
           onOpenChange={setStoreOpen}
+          onRefreshTire={refetch}
+        />
+      ) : null}
+      {canRepair ? (
+        <SendToRepairDialog
+          tire={data}
+          open={repairOpen}
+          onOpenChange={setRepairOpen}
           onRefreshTire={refetch}
         />
       ) : null}
@@ -219,6 +239,40 @@ function StoreAction({
     <Button type="button" onClick={onOpen}>
       <WarehouseIcon data-icon="inline-start" />
       {t("detail.actions.store")}
+    </Button>
+  )
+}
+
+/**
+ * Enviar a reparación (HU-36): disponible si el neumático está en espera o en
+ * stock. Montado hay que desmontarlo primero; en reparación ya está; de baja
+ * no admite la acción.
+ */
+function RepairAction({
+  tire,
+  onOpen,
+}: {
+  tire: TireDetail
+  onOpen: () => void
+}) {
+  const { t } = useTranslation("tires")
+  const situation = tire.situacionOperativaVigente
+
+  if (tire.estadoActual === "DE_BAJA" || situation === "DE_BAJA") {
+    return null
+  }
+  if (situation === "MONTADO" || situation === "EN_REPARACION") {
+    return (
+      <DisabledActionButton
+        label={t("detail.actions.repair")}
+        reason={t(`detail.actions.repairBlocked.${situation}`)}
+      />
+    )
+  }
+  return (
+    <Button type="button" variant="outline" onClick={onOpen}>
+      <WrenchIcon data-icon="inline-start" />
+      {t("detail.actions.repair")}
     </Button>
   )
 }

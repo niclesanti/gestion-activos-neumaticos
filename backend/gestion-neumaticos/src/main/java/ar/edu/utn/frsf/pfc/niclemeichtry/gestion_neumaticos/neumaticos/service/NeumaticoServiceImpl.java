@@ -29,7 +29,9 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoE
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.NeumaticoNoDisponibleException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.ParametroInvalidoException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.CentroStockDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.EnvioServicioReparacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.ProveedorUbicacionNeumatico;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.ServicioReparacionDestinoDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.StockCentroAlmacenamiento;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.TipoUbicacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.UbicacionOperativaDTO;
@@ -45,7 +47,9 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.en
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.Neumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.SituacionOperativa;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.NeumaticoComprado;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.NeumaticoEnviadoAReparacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.NeumaticoIngresadoAStock;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.event.TipoReparacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.mapper.NeumaticoMapper;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.repository.MarcaNeumaticoRepository;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.repository.NeumaticoRepository;
@@ -72,6 +76,7 @@ public class NeumaticoServiceImpl implements NeumaticoService {
     private final ProveedorApi proveedorApi;
     private final ApplicationEventPublisher eventPublisher;
     private final StockCentroAlmacenamiento stockCentroAlmacenamiento;
+    private final EnvioServicioReparacion envioServicioReparacion;
     // Los módulos que conocen la ubicación (unidades, almacenamiento, reparación) implementan el puerto: sin ciclos.
     private final List<ProveedorUbicacionNeumatico> proveedoresUbicacion;
 
@@ -212,6 +217,45 @@ public class NeumaticoServiceImpl implements NeumaticoService {
                 destino.id(), destino.nombre(), usuario, Instant.now()));
         log.info("Neumático {} ingresado al centro {} por {} (origen {})", publicId, centroPublicId, usuario,
                 origenId);
+        return neumaticoMapper.toDetalleDTO(neumatico, resolverUbicacion(neumatico));
+    }
+
+    @Override
+    @Transactional
+    public NeumaticoDetalleDTO enviarAReparacion(UUID publicId, UUID servicioPublicId, TipoReparacion tipo,
+            String comentario, String usuario) {
+        log.debug("Enviando el neumático {} al servicio de reparación {} (tipo {}, usuario {})", publicId,
+                servicioPublicId, tipo, usuario);
+        // Orden de bloqueos: neumático, servicio, centro.
+        Neumatico neumatico = neumaticoRepository.findParaActualizarByPublicId(publicId)
+                .orElseThrow(() -> {
+                    log.warn("Envío a reparación rechazado: el neumático {} no existe o está dado de baja "
+                            + "(usuario {})", publicId, usuario);
+                    return new EntidadNoEncontradaException(MENSAJE_NEUMATICO_INEXISTENTE);
+                });
+        if (neumatico.getSituacionOperativaVigente() == SituacionOperativa.MONTADO) {
+            log.warn("Envío a reparación rechazado: el neumático {} está montado (usuario {})", publicId, usuario);
+            throw new NeumaticoNoDisponibleException(
+                    "Primero desmontá el neumático de la unidad de transporte para poder enviarlo a reparación");
+        }
+        if (!neumatico.estaDisponible()) {
+            log.warn("Envío a reparación rechazado: el neumático {} no está disponible (situación {}, estado {}, "
+                    + "usuario {})", publicId, neumatico.getSituacionOperativaVigente(), neumatico.getEstadoActual(),
+                    usuario);
+            throw new NeumaticoNoDisponibleException(
+                    "El neumático no está disponible para enviar a reparación: tiene que estar en stock o en espera");
+        }
+        ServicioReparacionDestinoDTO servicio = envioServicioReparacion.registrarEnvio(servicioPublicId);
+        if (neumatico.getSituacionOperativaVigente() == SituacionOperativa.EN_STOCK) {
+            stockCentroAlmacenamiento.retirarNeumatico(neumatico.getCentroAlmacenamientoId());
+        }
+        neumatico.enviarAReparacion(servicio.id());
+        neumatico = neumaticoRepository.saveAndFlush(neumatico);
+        eventPublisher.publishEvent(new NeumaticoEnviadoAReparacion(neumatico.getId(), neumatico.getNumeroSerie(),
+                servicio.id(), servicio.nombre(), tipo, NormalizacionTexto.opcional(comentario), usuario,
+                Instant.now()));
+        log.info("Neumático {} enviado a reparación ({}) al servicio {} por {}", publicId, tipo, servicioPublicId,
+                usuario);
         return neumaticoMapper.toDetalleDTO(neumatico, resolverUbicacion(neumatico));
     }
 
