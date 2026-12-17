@@ -1,0 +1,35 @@
+# Convenciones y criterios de calidad
+
+> Resumen de lo que más se viola. El detalle completo (arquitectura, seguridad, REST, constantes,
+> logging, auditoría, frontend) está en `AGENTS.md`, que ya está cargado: no se repite acá.
+> Los revisores evalúan contra `AGENTS.md` + este archivo.
+
+## Idioma y commits
+
+- Español para dominio, UI, commits y docs; UI en voseo rioplatense.
+- Commits `tipo: oración corta.` (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`).
+
+## Backend
+
+- Paquete raíz `ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos` (con guion bajo).
+- Nombres: `<Entidad>Controller`, `Service` + `ServiceImpl`, `Repository`, `RequestDTO` / `ResponseDTO`, `Mapper` (MapStruct), `Api` + `ApiImpl` (si el módulo expone API en `<modulo>/api/`).
+- Excepciones propias en español con sufijo `Exception`, manejadas por `ControllerAdvisor`.
+- Controladores: `@RequestMapping("/api/v1/<recurso>")` literal, `@PreAuthorize` en cada método, 201 + `Location` en creaciones.
+- Cada tabla nueva: migración `V<n>__descripcion_en_snake_case.sql` (correlativa, nunca se edita una existente) con RLS, política restrictiva de autenticación, privilegios mínimos y, si es raíz de agregado, auditoría.
+- Servicios con `@Slf4j` y el logging de `CLAUDE.md`; constantes locales por defecto.
+- Un módulo no importa clases internas de otro (`ModularityTests` debe pasar).
+- Tests: JUnit 5 + Mockito, `@WebMvcTest` (más `@MockitoBean NivelAccesoVigente`), Testcontainers; fixtures con `TestDataFactory`; mappers también con fuente y campos nulos.
+
+## Frontend
+
+- Archivos en kebab-case; solo exports nombrados (salvo `src/lib/i18n/index.ts`); `cn` desde `@/lib/utils`.
+- Imports ordenados con `npm run lint -- --fix`, no a mano. Una feature nunca importa otra.
+- Rutas desde `ROUTES`, navegación desde `NAV_GROUPS`, permisos desde `lib/access.ts`.
+- Un namespace i18n por feature en `es` y `en`; sin strings hardcodeados. Toasts solo con `notify`.
+- Cambiar una ruta del backend implica, en el mismo cambio: función de API del frontend, `@WebMvcTest`, tabla `@PreAuthorize` de `docs/Seguridad/seguridad.md` 2.10.
+
+## Comentarios
+
+Por defecto no se escriben; solo un *por qué* no obvio.
+
+

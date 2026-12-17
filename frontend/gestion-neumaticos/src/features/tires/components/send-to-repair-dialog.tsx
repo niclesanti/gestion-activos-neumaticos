@@ -30,6 +30,7 @@ import {
   FieldSet,
 } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { Textarea } from "@/components/ui/textarea"
 import type { TireDetail } from "@/features/tires/api/tires-api"
 import { PagedOptionList } from "@/features/tires/components/paged-option-list"
@@ -142,8 +143,10 @@ export function SendToRepairDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      {/* Margen fijo de 2rem arriba y abajo; header y footer quedan fijos y
+          solo el formulario scrollea dentro del ScrollArea. */}
+      <DialogContent className="flex max-h-[calc(100dvh-4rem)] flex-col gap-0 p-0 sm:max-w-md">
+        <DialogHeader className="px-6 pt-6 pb-4">
           <DialogTitle>{t("repair.title", { serial })}</DialogTitle>
           <DialogDescription>
             {centerName
@@ -152,117 +155,133 @@ export function SendToRepairDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form id="send-to-repair-form" onSubmit={confirm} noValidate>
-          <FieldGroup>
-            <FieldSet>
-              <FieldLegend variant="label">
-                {t("repair.service.label")}
-              </FieldLegend>
-              <Controller
-                control={control}
-                name="servicioPublicId"
-                render={({ field }) => (
-                  <PagedOptionList
-                    query={services}
-                    options={options}
-                    value={field.value || null}
-                    onValueChange={field.onChange}
-                    disabled={send.isPending}
-                    ariaLabel={t("repair.service.label")}
-                    idPrefix="repair-service"
-                    listHeight={LIST_HEIGHT}
-                    skeletonCount={3}
-                    icon={WrenchIcon}
-                    renderBadges={(service) => (
-                      <Badge variant="outline">
-                        {t("repair.service.load", {
-                          count: service.cantidadNeumaticosEnReparacion,
-                        })}
-                      </Badge>
+        {/* El Viewport del ScrollArea mide h-full, que no resuelve contra un
+            padre con solo max-height: se lo vuelve un ítem flex para que
+            tome el alto que le deja el dialog y scrollee adentro. */}
+        <ScrollArea className="flex min-h-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1">
+          <form
+            id="send-to-repair-form"
+            onSubmit={confirm}
+            noValidate
+            // Un fieldset mide al menos su min-content: dentro del viewport
+            // con scroll se ensancharía hasta el texto completo de las tarjetas.
+            className="px-6 py-2 [&_fieldset]:min-w-0"
+          >
+            <FieldGroup>
+              <FieldSet>
+                <FieldLegend variant="label">
+                  {t("repair.service.label")}
+                </FieldLegend>
+                <Controller
+                  control={control}
+                  name="servicioPublicId"
+                  render={({ field }) => (
+                    <PagedOptionList
+                      query={services}
+                      options={options}
+                      value={field.value || null}
+                      onValueChange={field.onChange}
+                      disabled={send.isPending}
+                      ariaLabel={t("repair.service.label")}
+                      idPrefix="repair-service"
+                      listHeight={LIST_HEIGHT}
+                      skeletonCount={3}
+                      icon={WrenchIcon}
+                      renderBadges={(service) => (
+                        <Badge variant="outline">
+                          {t("repair.service.load", {
+                            count: service.cantidadNeumaticosEnReparacion,
+                          })}
+                        </Badge>
+                      )}
+                      errorTitle={t("repair.service.error.title")}
+                      errorDescription={t("repair.service.error.description")}
+                      emptyTitle={t("repair.service.empty.title")}
+                      emptyDescription={t("repair.service.empty.description")}
+                      loadMoreError={t("repair.service.loadMoreError")}
+                    />
+                  )}
+                />
+                {errors.servicioPublicId?.message ? (
+                  <FieldError>
+                    {t(
+                      errors.servicioPublicId.message as "validation.required"
                     )}
-                    errorTitle={t("repair.service.error.title")}
-                    errorDescription={t("repair.service.error.description")}
-                    emptyTitle={t("repair.service.empty.title")}
-                    emptyDescription={t("repair.service.empty.description")}
-                    loadMoreError={t("repair.service.loadMoreError")}
-                  />
-                )}
-              />
-              {errors.servicioPublicId?.message ? (
-                <FieldError>
-                  {t(errors.servicioPublicId.message as "validation.required")}
-                </FieldError>
-              ) : null}
-            </FieldSet>
+                  </FieldError>
+                ) : null}
+              </FieldSet>
 
-            <FieldSet>
-              <FieldLegend variant="label">
-                {t("repair.type.label")}
-              </FieldLegend>
-              <Controller
-                control={control}
-                name="tipoReparacion"
-                render={({ field }) => (
-                  <RadioGroup
-                    aria-label={t("repair.type.label")}
-                    value={field.value ?? null}
-                    onValueChange={(value) => field.onChange(String(value))}
-                    className="grid-cols-2 gap-2"
-                  >
-                    {REPAIR_TYPES.map((type) => {
-                      const id = `repair-type-${type}`
-                      const Icon = REPAIR_TYPE_ICONS[type]
-                      return (
-                        <label
-                          key={type}
-                          htmlFor={id}
-                          className="flex h-11 cursor-pointer items-center gap-2 rounded-2xl border px-3 text-sm transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60 has-data-disabled:hover:bg-transparent"
-                        >
-                          <RadioGroupItem
-                            id={id}
-                            value={type}
-                            disabled={send.isPending}
-                          />
-                          <Icon
-                            className="size-4 shrink-0 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                          {t(`repair.types.${type}`)}
-                        </label>
-                      )
-                    })}
-                  </RadioGroup>
-                )}
-              />
-              {errors.tipoReparacion?.message ? (
-                <FieldError>
-                  {t(errors.tipoReparacion.message as "validation.required")}
-                </FieldError>
-              ) : null}
-            </FieldSet>
+              <FieldSet>
+                <FieldLegend variant="label">
+                  {t("repair.type.label")}
+                </FieldLegend>
+                <Controller
+                  control={control}
+                  name="tipoReparacion"
+                  render={({ field }) => (
+                    <RadioGroup
+                      aria-label={t("repair.type.label")}
+                      value={field.value ?? null}
+                      onValueChange={(value) => field.onChange(String(value))}
+                      className="grid-cols-2 gap-2"
+                    >
+                      {REPAIR_TYPES.map((type) => {
+                        const id = `repair-type-${type}`
+                        const Icon = REPAIR_TYPE_ICONS[type]
+                        return (
+                          <label
+                            key={type}
+                            htmlFor={id}
+                            className="flex h-11 cursor-pointer items-center gap-2 rounded-2xl border px-3 text-sm transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60 has-data-disabled:hover:bg-transparent"
+                          >
+                            <RadioGroupItem
+                              id={id}
+                              value={type}
+                              disabled={send.isPending}
+                            />
+                            <Icon
+                              className="size-4 shrink-0 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            {t(`repair.types.${type}`)}
+                          </label>
+                        )
+                      })}
+                    </RadioGroup>
+                  )}
+                />
+                {errors.tipoReparacion?.message ? (
+                  <FieldError>
+                    {t(errors.tipoReparacion.message as "validation.required")}
+                  </FieldError>
+                ) : null}
+              </FieldSet>
 
-            <Field data-invalid={errors.comentario ? true : undefined}>
-              <FieldLabel htmlFor="send-to-repair-comment">
-                {t("repair.comment.label")}
-              </FieldLabel>
-              <Textarea
-                id="send-to-repair-comment"
-                rows={3}
-                placeholder={t("repair.comment.placeholder")}
-                disabled={send.isPending}
-                aria-invalid={errors.comentario ? true : undefined}
-                {...register("comentario")}
-              />
-              {errors.comentario?.message ? (
-                <FieldError>
-                  {t(errors.comentario.message as "validation.commentTooLong")}
-                </FieldError>
-              ) : null}
-            </Field>
-          </FieldGroup>
-        </form>
+              <Field data-invalid={errors.comentario ? true : undefined}>
+                <FieldLabel htmlFor="send-to-repair-comment">
+                  {t("repair.comment.label")}
+                </FieldLabel>
+                <Textarea
+                  id="send-to-repair-comment"
+                  rows={3}
+                  placeholder={t("repair.comment.placeholder")}
+                  disabled={send.isPending}
+                  aria-invalid={errors.comentario ? true : undefined}
+                  {...register("comentario")}
+                />
+                {errors.comentario?.message ? (
+                  <FieldError>
+                    {t(
+                      errors.comentario.message as "validation.commentTooLong"
+                    )}
+                  </FieldError>
+                ) : null}
+              </Field>
+            </FieldGroup>
+          </form>
+        </ScrollArea>
 
-        <DialogFooter>
+        <DialogFooter className="px-6 pt-4 pb-6">
           <Button
             type="button"
             variant="outline"
