@@ -1,0 +1,24 @@
+name: Release
+
+# Al aceptar un PR en main, release-please abre (o actualiza) un PR de release
+# con el próximo número de versión (SemVer, según los commits feat:/fix:) y el
+# CHANGELOG. Al mergear ese PR crea el tag vX.Y.Z y la GitHub Release.
+# Config: release-please-config.json y .release-please-manifest.json.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

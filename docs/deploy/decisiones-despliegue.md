@@ -129,3 +129,16 @@ Los mismos pasos sirven para `staging` (rama `develop`) y para `production` (ram
 **Cuenta de AWS:** elegir el **plan Paid** al crearla. Los créditos del Free Tier se aplican igual, pero el plan Free cierra la cuenta (con sus recursos) a los 6 meses o al agotarse los créditos. Configurar una alerta de presupuesto en AWS Budgets.
 
 > Los precios son orientativos a noviembre de 2026; confirmarlos en las páginas oficiales antes de contratar. Verificar también que los environments con secretos y las reglas de aprobación estén disponibles en el plan de GitHub del repositorio (en repositorios privados del plan gratuito tienen limitaciones).
+
+
+---
+
+## 8. Versionado y releases (release-please)
+
+Una sola versión para todo el repositorio (backend y frontend), con [versionado semántico](https://semver.org/lang/es/) y tags `vX.Y.Z`; la primera release es `v0.1.0`.
+
+- **Cuándo:** el workflow `.github/workflows/release-please.yml` corre en cada push a `main` (al aceptar el PR de `develop`). Abre o actualiza un PR de release con la próxima versión y el `CHANGELOG.md`; al mergear ese PR crea el tag y la GitHub Release.
+- **Qué número:** lo deciden los commits que llegan a `main` (Conventional Commits): `fix:` sube el patch, `feat:` el minor y un cambio incompatible (`feat!:` o `BREAKING CHANGE:` en el cuerpo) el major; mientras la versión sea `0.x` (`bump-minor-pre-major`), un cambio incompatible sube el minor. Los commits que no siguen la convención (p. ej. `Merge pull request …`) no cuentan ni aparecen en el CHANGELOG.
+- **Archivos que actualiza:** `CHANGELOG.md`, `version.txt`, `.release-please-manifest.json`, la versión del `pom.xml` (línea marcada con `x-release-please-version`) y la de `package.json` / `package-lock.json` del frontend. Configuración en `release-please-config.json` (secciones del CHANGELOG en español).
+- **Requisitos del repositorio:** Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests" habilitado. El PR de release lo crea `GITHUB_TOKEN`, por eso no dispara el CI (cambia solo versiones y CHANGELOG); necesita la aprobación que exige la protección de `main`.
+- **Después de cada release:** mergear `main` en `develop` para que `develop` tenga la versión y el CHANGELOG nuevos.
