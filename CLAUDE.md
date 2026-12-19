@@ -46,7 +46,7 @@ Web application for managing the lifecycle of tire assets for a logistics compan
 
 Two independent projects in one repo root — not a single build, not a monorepo/workspace:
 
-- `backend/gestion-neumaticos/` — Spring Boot 4.1.1 (Java 21), Maven, own `Dockerfile`.
+- `backend/gestion-neumaticos/` — Spring Boot 4.2.0 (Java 21), Maven, own `Dockerfile`.
 - `frontend/gestion-neumaticos/` — standalone Vite + React 19 + TypeScript app (tracked by the root repo, no nested git); own `package.json`, `Dockerfile`, `nginx.conf`. Run npm from inside that directory.
 - `docs/Entidades del dominio/` — PlantUML entity diagrams, one per Modulith module (`dominio-<modulo>-svc.puml`). **Design source of truth** for entities/fields: check the matching diagram before modeling a module's JPA entities.
 - `docs/Seguridad/` — `seguridad.md` (security design + Pendiente list; keep it updated when touching auth), `pruebas-seguridad.md` (OWASP audit and re-test), `despliegue-seguro.md` (manual production setup: Cloudflare TLS/WAF/rate limiting, Tunnel, secrets, backups). `docs/deploy/decisiones-despliegue.md` (deploy and secrets), `docs/Obs&Tel/decisiones-observabilidad.md` (observability).
