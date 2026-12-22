@@ -5,12 +5,15 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.NeumaticoNoDisponibleException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoApi;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoEnServicioDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoMontadoDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoMontajeDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.StockCentroAlmacenamiento;
@@ -50,6 +53,18 @@ public class NeumaticoApiImpl implements NeumaticoApi {
                     log.warn("Neumático {} rechazado: no existe o está dado de baja", publicId);
                     return new EntidadNoEncontradaException(NeumaticoServiceImpl.MENSAJE_NEUMATICO_INEXISTENTE);
                 });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<NeumaticoEnServicioDTO> buscarEnReparacion(Long servicioId, Pageable pageable) {
+        log.debug("Buscando neumáticos en reparación del servicio {} (pageable {})", servicioId, pageable);
+        return neumaticoRepository
+                .findByServicioReparacionIdAndSituacionOperativaVigenteAndDeletedAtIsNull(servicioId,
+                        SituacionOperativa.EN_REPARACION, pageable)
+                .map(neumatico -> new NeumaticoEnServicioDTO(neumatico.getId(), neumatico.getPublicId(),
+                        neumatico.getNumeroSerie(), neumatico.getMarca().getNombre(),
+                        neumatico.getEstadoActual().name()));
     }
 
     @Override

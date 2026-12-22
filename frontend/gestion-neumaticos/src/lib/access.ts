@@ -29,14 +29,14 @@ const ADMIN_AND_EDITOR: readonly AccessLevel[] = [
  * - Editor: todo menos Auditoría.
  * - Lector: Inicio, Unidades de transporte y Neumáticos (solo lectura:
  *   busca y abre la ficha, no registra), Almacenamiento (consulta el stock
- *   de cada centro, HU-40) y Configuración (todas las pestañas menos
+ *   de cada centro, HU-40), Reparaciones (audita los neumáticos de cada
+ *   servicio, HU-37) y Configuración (todas las pestañas menos
  *   Usuarios, en solo lectura); el resto de sus permisos de lectura está
  *   pendiente.
  *
  * Es autorización de interfaz: la barrera real es el backend.
  */
 export const ROUTE_ACCESS: Partial<Record<AppRoute, readonly AccessLevel[]>> = {
-  [ROUTES.repairs]: ADMIN_AND_EDITOR,
   [ROUTES.audit]: ADMIN_ONLY,
 }
 

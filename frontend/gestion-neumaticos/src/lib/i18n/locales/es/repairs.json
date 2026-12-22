@@ -1,8 +1,50 @@
 {
   "title": "Reparaciones",
-  "subtitle": "Enviá neumáticos a servicios de reparación y registrá su reingreso.",
-  "empty": {
-    "title": "Todavía no hay reparaciones para mostrar",
-    "description": "Pronto vas a poder gestionar acá el envío y el reingreso de neumáticos a los servicios de reparación."
+  "subtitle": "Auditá los neumáticos entregados a cada servicio de reparación.",
+  "services": {
+    "title": "Servicios de reparación",
+    "noAddress": "Sin domicilio",
+    "repairCount_one": "{{count}} en reparación",
+    "repairCount_other": "{{count}} en reparación",
+    "pagination": {
+      "summary_one": "{{count}} servicio · página {{page}} de {{pages}}",
+      "summary_other": "{{count}} servicios · página {{page}} de {{pages}}"
+    },
+    "empty": {
+      "title": "Todavía no hay servicios de reparación",
+      "description": "Cuando se registre un servicio desde Configuración, vas a ver acá los neumáticos que le entregaste."
+    },
+    "error": {
+      "title": "No pudimos cargar los servicios",
+      "description": "Revisá tu conexión e intentá de nuevo.",
+      "retry": "Reintentar"
+    }
+  },
+  "load": {
+    "total_one": "neumático en reparación",
+    "total_other": "neumáticos en reparación",
+    "columns": {
+      "serialNumber": "Número de serie",
+      "brand": "Marca",
+      "status": "Estado",
+      "repairType": "Tipo de reparación",
+      "sentAt": "Enviado"
+    },
+    "noSerialNumber": "Sin número de serie",
+    "notRecorded": "Todavía no se registró el envío en el historial",
+    "openDetail": "Ver la ficha del neumático {{serial}}",
+    "pagination": {
+      "summary_one": "{{count}} neumático · página {{page}} de {{pages}}",
+      "summary_other": "{{count}} neumáticos · página {{page}} de {{pages}}"
+    },
+    "empty": {
+      "title": "Sin neumáticos en reparación",
+      "description": "Este servicio no tiene neumáticos entregados en este momento."
+    },
+    "error": {
+      "title": "No pudimos cargar los neumáticos",
+      "description": "Revisá tu conexión e intentá de nuevo.",
+      "retry": "Reintentar"
+    }
   }
 }

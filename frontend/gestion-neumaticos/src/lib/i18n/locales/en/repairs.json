@@ -1,8 +1,50 @@
 {
   "title": "Repairs",
-  "subtitle": "Send tires to repair services and record their return.",
-  "empty": {
-    "title": "There are no repairs to show yet",
-    "description": "Soon you will be able to manage here the dispatch and return of tires to repair services."
+  "subtitle": "Audit the tires handed over to each repair service.",
+  "services": {
+    "title": "Repair services",
+    "noAddress": "No address",
+    "repairCount_one": "{{count}} in repair",
+    "repairCount_other": "{{count}} in repair",
+    "pagination": {
+      "summary_one": "{{count}} service · page {{page}} of {{pages}}",
+      "summary_other": "{{count}} services · page {{page}} of {{pages}}"
+    },
+    "empty": {
+      "title": "There are no repair services yet",
+      "description": "Once a service is registered from Settings, the tires you hand over to it will show up here."
+    },
+    "error": {
+      "title": "We couldn't load the services",
+      "description": "Check your connection and try again.",
+      "retry": "Retry"
+    }
+  },
+  "load": {
+    "total_one": "tire in repair",
+    "total_other": "tires in repair",
+    "columns": {
+      "serialNumber": "Serial number",
+      "brand": "Brand",
+      "status": "Status",
+      "repairType": "Repair type",
+      "sentAt": "Sent"
+    },
+    "noSerialNumber": "No serial number",
+    "notRecorded": "The dispatch has not been recorded in the history yet",
+    "openDetail": "View the details of tire {{serial}}",
+    "pagination": {
+      "summary_one": "{{count}} tire · page {{page}} of {{pages}}",
+      "summary_other": "{{count}} tires · page {{page}} of {{pages}}"
+    },
+    "empty": {
+      "title": "No tires in repair",
+      "description": "This service has no tires handed over right now."
+    },
+    "error": {
+      "title": "We couldn't load the tires",
+      "description": "Check your connection and try again.",
+      "retry": "Retry"
+    }
   }
 }
