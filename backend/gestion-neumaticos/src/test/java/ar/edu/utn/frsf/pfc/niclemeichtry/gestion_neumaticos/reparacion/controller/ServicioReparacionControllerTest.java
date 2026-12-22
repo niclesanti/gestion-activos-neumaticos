@@ -3,6 +3,7 @@ package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.controll
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.SERVICIO_REPARACION_PUBLIC_ID;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilio;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.domicilioResponse;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumaticoEnReparacion;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacion;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionListado;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.servicioReparacionOpcion;
@@ -29,6 +30,7 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.restdocs.payload.PayloadDocumentation.requestFields;
 import static org.springframework.restdocs.payload.PayloadDocumentation.responseFields;
 import static org.springframework.restdocs.request.RequestDocumentation.parameterWithName;
+import static org.springframework.restdocs.request.RequestDocumentation.pathParameters;
 import static org.springframework.restdocs.request.RequestDocumentation.queryParameters;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -66,6 +68,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.CorsConfig;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.PaginacionConfig;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadDuplicadaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.ParametroInvalidoException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.entity.ServicioReparacion;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.service.ServicioReparacionService;
@@ -385,6 +388,119 @@ class ServicioReparacionControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message")
                         .value("Ya existe un servicio de reparación con el nombre Gomería Sur"));
+    }
+
+    private static final String NEUMATICOS = SERVICIOS + "/{publicId}/neumaticos";
+
+    private Pageable pageableDeAuditoria() {
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(servicioReparacionService).listarNeumaticosEnReparacion(eq(SERVICIO_REPARACION_PUBLIC_ID),
+                pageable.capture());
+        return pageable.getValue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "ROLE_LECTOR", "ROLE_EDITOR", "ROLE_ADMINISTRADOR" })
+    @DisplayName("HU-37: 200 con la página de neumáticos en reparación, sin ids internos, para cualquier nivel")
+    void neumaticosEnReparacion(String nivel) throws Exception {
+        when(servicioReparacionService.listarNeumaticosEnReparacion(eq(SERVICIO_REPARACION_PUBLIC_ID),
+                any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(neumaticoEnReparacion()), PageRequest.of(0, 10), 1));
+
+        mockMvc.perform(get(NEUMATICOS, SERVICIO_REPARACION_PUBLIC_ID).with(usuario(nivel)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].numeroSerie").value("ABC-123"))
+                .andExpect(jsonPath("$.content[0].marca").value("Fate"))
+                .andExpect(jsonPath("$.content[0].estadoActual").value("NUEVO_USADO"))
+                .andExpect(jsonPath("$.content[0].tipoReparacion").value("RECAPADO"))
+                .andExpect(jsonPath("$.content[0].fechaEnvio").isNotEmpty())
+                .andExpect(jsonPath("$.content[0].id").doesNotExist())
+                .andExpect(jsonPath("$.page.totalElements").value(1))
+                .andExpect(jsonPath("$.page.totalPages").value(1));
+
+        assertThat(pageableDeAuditoria().getPageSize()).isEqualTo(PaginacionConfig.TAMANIO_PAGINA_POR_DEFECTO);
+    }
+
+    @Test
+    @DisplayName("HU-37: documenta la consulta y pasa el orden y la página pedidos; un tamaño mayor a 20 se recorta")
+    void neumaticosEnReparacionDocumentada() throws Exception {
+        when(servicioReparacionService.listarNeumaticosEnReparacion(eq(SERVICIO_REPARACION_PUBLIC_ID),
+                any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(neumaticoEnReparacion()), PageRequest.of(1, 20), 21));
+
+        mockMvc.perform(get(NEUMATICOS, SERVICIO_REPARACION_PUBLIC_ID).with(usuario("ROLE_LECTOR"))
+                        .param("page", "1").param("size", "50").param("sort", "fechaEnvio,desc"))
+                .andExpect(status().isOk())
+                .andDo(document("servicio-reparacion-neumaticos",
+                        preprocessRequest(prettyPrint()),
+                        preprocessResponse(prettyPrint()),
+                        pathParameters(parameterWithName("publicId").description("Identificador público del servicio")),
+                        queryParameters(
+                                parameterWithName("page").description("Página, desde 0"),
+                                parameterWithName("size").description("Tamaño de página (10 por defecto, máximo 20)"),
+                                parameterWithName("sort").description(
+                                        "`numeroSerie` (por defecto) o `fechaEnvio`, con `,asc` o `,desc`")),
+                        responseFields(
+                                fieldWithPath("content[].publicId").description("Identificador público del neumático"),
+                                fieldWithPath("content[].numeroSerie").description("Número de serie"),
+                                fieldWithPath("content[].marca").description("Marca"),
+                                fieldWithPath("content[].estadoActual").description("Estado técnico"),
+                                fieldWithPath("content[].tipoReparacion")
+                                        .description("Tipo de reparación pedido (vacío si el evento no se registró)")
+                                        .optional(),
+                                fieldWithPath("content[].fechaEnvio")
+                                        .description("Fecha del envío (vacía si el evento no se registró)").optional(),
+                                fieldWithPath("page.size").description("Tamaño de página"),
+                                fieldWithPath("page.number").description("Número de página, desde 0"),
+                                fieldWithPath("page.totalElements").description("Neumáticos en reparación en el servicio"),
+                                fieldWithPath("page.totalPages").description("Total de páginas"))));
+
+        Pageable usado = pageableDeAuditoria();
+        assertThat(usado.getPageNumber()).isEqualTo(1);
+        assertThat(usado.getPageSize()).isEqualTo(PaginacionConfig.TAMANIO_PAGINA_MAXIMO);
+        assertThat(usado.getSort().getOrderFor("fechaEnvio")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("HU-37: 404 si el servicio no existe o está dado de baja")
+    void neumaticosDeServicioInexistente() throws Exception {
+        when(servicioReparacionService.listarNeumaticosEnReparacion(eq(SERVICIO_REPARACION_PUBLIC_ID),
+                any(Pageable.class)))
+                .thenThrow(new EntidadNoEncontradaException("El servicio de reparación indicado no existe"));
+
+        mockMvc.perform(get(NEUMATICOS, SERVICIO_REPARACION_PUBLIC_ID).with(usuario("ROLE_LECTOR")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("El servicio de reparación indicado no existe"));
+    }
+
+    @Test
+    @DisplayName("HU-37: 400 si se ordena por un campo no permitido")
+    void neumaticosOrdenInvalido() throws Exception {
+        when(servicioReparacionService.listarNeumaticosEnReparacion(eq(SERVICIO_REPARACION_PUBLIC_ID),
+                any(Pageable.class)))
+                .thenThrow(new ParametroInvalidoException("Solo se puede ordenar por número de serie o fecha de envío"));
+
+        mockMvc.perform(get(NEUMATICOS, SERVICIO_REPARACION_PUBLIC_ID).with(usuario("ROLE_LECTOR"))
+                        .param("sort", "marca"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Solo se puede ordenar por número de serie o fecha de envío"));
+    }
+
+    @Test
+    @DisplayName("HU-37: sin token responde 401")
+    void neumaticosSinToken() throws Exception {
+        mockMvc.perform(get(NEUMATICOS, SERVICIO_REPARACION_PUBLIC_ID)).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(servicioReparacionService);
+    }
+
+    @Test
+    @DisplayName("HU-37: un publicId que no es UUID responde 400")
+    void neumaticosPublicIdInvalido() throws Exception {
+        mockMvc.perform(get(NEUMATICOS, "no-es-uuid").with(usuario("ROLE_LECTOR")))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(servicioReparacionService);
     }
 
 }

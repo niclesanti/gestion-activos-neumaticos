@@ -45,7 +45,17 @@ export function AppRouter() {
                 }
               />
               <Route path={ROUTES.tires} element={<TiresPage />} />
-              <Route path={ROUTES.repairs} element={<RepairsPage />} />
+              <Route
+                path={ROUTES.repairs}
+                element={
+                  // La ficha del neumático (HU-14) es del feature tires.
+                  <RepairsPage
+                    renderTireDetail={(props) => (
+                      <TireDetailDialog {...props} />
+                    )}
+                  />
+                }
+              />
               <Route
                 path={ROUTES.storage}
                 element={

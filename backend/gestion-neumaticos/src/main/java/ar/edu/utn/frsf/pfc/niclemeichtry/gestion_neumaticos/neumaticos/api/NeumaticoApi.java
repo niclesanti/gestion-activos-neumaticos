@@ -4,6 +4,9 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 public interface NeumaticoApi {
 
     /**
@@ -50,5 +53,16 @@ public interface NeumaticoApi {
      *         si el neumático no existe o tiene baja lógica.
      */
     Long buscarIdActivoPorPublicId(UUID publicId);
+
+    /**
+     * Neumáticos que están en reparación en el servicio: con ese servicio, situación {@code EN_REPARACION} y sin
+     * baja lógica, con la marca en la misma consulta. El orden lo trae el {@code pageable}; con
+     * {@code Pageable.unpaged(sort)} devuelve todos.
+     *
+     * @param servicioId id interno del servicio de reparación.
+     * @param pageable   página y orden (por {@code numeroSerie} y desempate por {@code publicId}).
+     * @return la página de neumáticos (vacía si no hay).
+     */
+    Page<NeumaticoEnServicioDTO> buscarEnReparacion(Long servicioId, Pageable pageable);
 
 }

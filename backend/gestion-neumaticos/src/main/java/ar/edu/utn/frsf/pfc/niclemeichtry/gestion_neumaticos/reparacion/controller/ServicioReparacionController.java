@@ -2,6 +2,7 @@ package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.controll
 
 import java.net.URI;
 import java.util.List;
+import java.util.UUID;
 
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
@@ -13,6 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,6 +26,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.Fil
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.RegistroAuditoriaDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.config.OpenApiConfig;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.ExceptionInfo;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.NeumaticoEnReparacionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionListadoDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionRequestDTO;
@@ -117,6 +120,32 @@ public class ServicioReparacionController {
     public ResponseEntity<Page<ServicioReparacionOpcionDTO>> listarPaginado(
             @ParameterObject @PageableDefault(size = PaginacionConfig.TAMANIO_PAGINA_POR_DEFECTO) Pageable pageable) {
         return ResponseEntity.ok(servicioReparacionService.listarServiciosPaginados(pageable));
+    }
+
+    @GetMapping("/{publicId}/neumaticos")
+    @PreAuthorize("hasRole('LECTOR')")
+    @Operation(
+            summary = "Auditar los neumáticos en reparación de un servicio",
+            description = "Devuelve, paginados, los neumáticos que están en reparación en el servicio (HU-37), con "
+                    + "número de serie, marca, estado técnico y el tipo de reparación y la fecha del último envío "
+                    + "(vacíos mientras el evento del historial no se registró). El total de la página es la "
+                    + "cantidad de neumáticos. Se ordena por `numeroSerie` (por defecto) o `fechaEnvio` "
+                    + "(`sort=fechaEnvio,desc`); otro campo responde 400. Tamaño 10 por defecto y 20 como máximo. "
+                    + "Cualquier nivel de acceso.",
+            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de neumáticos en reparación (puede estar vacía)"),
+            @ApiResponse(responseCode = "400", description = "Orden no permitido",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class))),
+            @ApiResponse(responseCode = "401", description = "Token ausente, inválido, expirado o revocado",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class))),
+            @ApiResponse(responseCode = "404", description = "El servicio no existe o está dado de baja",
+                    content = @Content(schema = @Schema(implementation = ExceptionInfo.class)))
+    })
+    public ResponseEntity<Page<NeumaticoEnReparacionDTO>> listarNeumaticosEnReparacion(
+            @PathVariable UUID publicId,
+            @ParameterObject @PageableDefault(size = PaginacionConfig.TAMANIO_PAGINA_POR_DEFECTO) Pageable pageable) {
+        return ResponseEntity.ok(servicioReparacionService.listarNeumaticosEnReparacion(publicId, pageable));
     }
 
     @GetMapping("/auditoria")

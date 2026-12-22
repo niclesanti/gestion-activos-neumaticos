@@ -15,6 +15,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.Neumatico;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.SituacionOperativa;
 import jakarta.persistence.LockModeType;
 
 public interface NeumaticoRepository extends JpaRepository<Neumatico, Long>, JpaSpecificationExecutor<Neumatico> {
@@ -44,5 +45,10 @@ public interface NeumaticoRepository extends JpaRepository<Neumatico, Long>, Jpa
     @Override
     @EntityGraph(attributePaths = "marca")
     Page<Neumatico> findAll(Specification<Neumatico> spec, Pageable pageable);
+
+    /** Neumáticos del servicio en la situación dada y sin baja lógica, con la marca en la misma consulta. */
+    @EntityGraph(attributePaths = "marca")
+    Page<Neumatico> findByServicioReparacionIdAndSituacionOperativaVigenteAndDeletedAtIsNull(Long servicioId,
+            SituacionOperativa situacion, Pageable pageable);
 
 }

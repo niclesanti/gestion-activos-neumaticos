@@ -29,9 +29,15 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.NeumaticoNoDisponibleException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoEnServicioDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoMontadoDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoMontajeDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.StockCentroAlmacenamiento;
@@ -104,6 +110,23 @@ class NeumaticoApiImplTest {
 
         verifyNoInteractions(neumaticoRepository);
     }
+    @Test
+    @DisplayName("HU-37: busca los en reparación del servicio y los devuelve con su marca y sin exponer el enum")
+    void buscaEnReparacion() {
+        Neumatico neumatico = Neumatico.builder().id(10L).publicId(NEUMATICO_MONTADO_PUBLIC_ID)
+                .numeroSerie(NUMERO_SERIE).estadoActual(EstadoNeumatico.NUEVO_USADO).marca(marca()).build();
+        Pageable pageable = PageRequest.of(0, 10, Sort.by("numeroSerie"));
+        when(neumaticoRepository.findByServicioReparacionIdAndSituacionOperativaVigenteAndDeletedAtIsNull(9L,
+                SituacionOperativa.EN_REPARACION, pageable))
+                .thenReturn(new PageImpl<>(List.of(neumatico), pageable, 1));
+
+        Page<NeumaticoEnServicioDTO> pagina = api.buscarEnReparacion(9L, pageable);
+
+        assertThat(pagina.getTotalElements()).isEqualTo(1);
+        assertThat(pagina.getContent()).containsExactly(new NeumaticoEnServicioDTO(10L,
+                NEUMATICO_MONTADO_PUBLIC_ID, NUMERO_SERIE, "Fate", "NUEVO_USADO"));
+    }
+
 
     @Nested
     @DisplayName("montar")

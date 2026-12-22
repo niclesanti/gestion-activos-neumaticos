@@ -30,6 +30,8 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.api.Domicilio
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.api.DomicilioRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.api.DomicilioResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadDuplicadaException;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoApi;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.api.EnvioReparacionApi;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.exception.EntidadNoEncontradaException;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionListadoDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionOpcionDTO;
@@ -69,6 +71,8 @@ class ServicioReparacionServiceImplTest {
     @Mock private EnsambladorAuditoria ensamblador;
     @Mock private ServicioReparacionRepository servicioReparacionRepository;
     @Mock private DomicilioApi domicilioApi;
+    @Mock private NeumaticoApi neumaticoApi;
+    @Mock private EnvioReparacionApi envioReparacionApi;
 
     /** Mapper real (generado por MapStruct): el servicio depende de cómo copia los datos. */
     private final ServicioReparacionMapper servicioReparacionMapper = new ServicioReparacionMapperImpl();
@@ -78,7 +82,7 @@ class ServicioReparacionServiceImplTest {
     @BeforeEach
     void crearServicio() {
         servicio = new ServicioReparacionServiceImpl(ensamblador, servicioReparacionRepository, servicioReparacionMapper,
-                domicilioApi);
+                domicilioApi, neumaticoApi, envioReparacionApi);
     }
 
     /** Simula el INSERT: la base asigna id y publicId. */

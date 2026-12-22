@@ -22,6 +22,8 @@ public interface ServicioReparacionRepository extends JpaRepository<ServicioRepa
 
     Page<ServicioReparacion> findByDeletedAtIsNull(Pageable pageable);
 
+    Optional<ServicioReparacion> findByPublicIdAndDeletedAtIsNull(UUID publicId);
+
     /** Servicio sin baja lógica bloqueado hasta el fin de la transacción: dos envíos concurrentes no pierden un incremento. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM ServicioReparacion s WHERE s.publicId = :publicId AND s.deletedAt IS NULL")

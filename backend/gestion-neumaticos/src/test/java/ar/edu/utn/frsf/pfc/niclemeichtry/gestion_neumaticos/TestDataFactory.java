@@ -58,6 +58,9 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.proveedores.api.Prov
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.proveedores.domain.dto.ProveedorRequestDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.proveedores.domain.dto.ProveedorResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.proveedores.domain.entity.ProveedorNeumaticos;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.NeumaticoEnServicioDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.NeumaticoEnReparacionDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.trazabilidad.api.EnvioReparacionResumenDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionListadoDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionOpcionDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.reparacion.domain.dto.ServicioReparacionRequestDTO;
@@ -493,6 +496,24 @@ public final class TestDataFactory {
 			DomicilioResponseDTO domicilio) {
 		return new ServicioReparacionResponseDTO(servicio.getPublicId(), servicio.getNombre(), servicio.getEmail(),
 				servicio.getTelefono(), servicio.getCantidadNeumaticosEnReparacion(), domicilio);
+	}
+
+	// Auditoría de neumáticos en reparación (HU-37)
+
+	/** Neumático en reparación en un servicio, tal como lo devuelve NeumaticoApi.buscarEnReparacion. */
+	public static NeumaticoEnServicioDTO neumaticoEnServicio(Long id, String numeroSerie) {
+		return new NeumaticoEnServicioDTO(id, new UUID(1L, id), numeroSerie, "Fate", "NUEVO_USADO");
+	}
+
+	/** Último envío a reparación de un neumático, tal como lo devuelve EnvioReparacionApi. */
+	public static EnvioReparacionResumenDTO envioReparacion(TipoReparacion tipo, Instant fecha) {
+		return new EnvioReparacionResumenDTO(tipo, fecha);
+	}
+
+	/** Fila de la auditoría de un servicio de reparación, con el envío ya registrado. */
+	public static NeumaticoEnReparacionDTO neumaticoEnReparacion() {
+		return new NeumaticoEnReparacionDTO(new UUID(1L, 10L), NUMERO_SERIE, "Fate", "NUEVO_USADO",
+				TipoReparacion.RECAPADO, EXPIRACION);
 	}
 
 	// Centros de almacenamiento
