@@ -41,7 +41,7 @@ import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.security.web.JsonSec
 @EnableMethodSecurity
 public class SecurityConfig {
 
-	public static final String LOGIN_PATH = "/api/auth/login";
+	private static final String LOGIN_PATH = "/api/v1/auth/login";
 
 	private static final RequestMatcher LOGIN = PathPatternRequestMatcher.pathPattern(HttpMethod.POST, LOGIN_PATH);
 
@@ -51,7 +51,7 @@ public class SecurityConfig {
 	 * La API solo devuelve JSON: no carga recursos ni se puede embeber. Swagger UI
 	 * (deshabilitado en prod) necesita scripts y estilos propios, así que queda afuera.
 	 */
-	static final String CSP_API = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+	private static final String CSP_API = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
 	/**
 	 * ADMINISTRADOR &gt; EDITOR &gt; LECTOR: cada nivel incluye los permisos del
@@ -82,7 +82,9 @@ public class SecurityConfig {
 								new NegatedRequestMatcher(documentacion()),
 								new StaticHeadersWriter("Content-Security-Policy", CSP_API))))
 				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/actuator/health", "/actuator/info").permitAll()
+						// Actuator vive en otro puerto (SecurityActuatorConfig). Aca no hay nada
+						// publicado bajo /actuator: se deja pasar para que responda 404 y no 401.
+						.requestMatchers("/actuator/**").permitAll()
 						.requestMatchers(DOCUMENTACION).permitAll()
 						.requestMatchers(LOGIN).permitAll()
 						.anyRequest().authenticated())

@@ -17,6 +17,14 @@ export const NAMESPACES = [
   "dev",
   "home",
   "tires",
+  "drivers",
+  "suppliers",
+  "repair-services",
+  "address",
+  "transport-units",
+  "storage-centers",
+  "repairs",
+  "storage",
 ] as const
 
 export const DEFAULT_NAMESPACE = "common"

@@ -65,8 +65,7 @@
     "comment": {
       "label": "Comments",
       "placeholder": "Notes about the tire (optional)"
-    },
-    "newTireHint": "A new tire is registered with 0 km and no retreads."
+    }
   },
   "status": {
     "NUEVO": "New",
@@ -94,8 +93,6 @@
     "retreadsInteger": "It must be a whole number",
     "retreadsNegative": "It can't be negative",
     "retreadsTooHigh": "It can't exceed 20 retreads",
-    "newTireKm": "A new tire must have 0 km",
-    "newTireRetreads": "A new tire can't have retreads",
     "retreadedNeedsRetread": "A retreaded tire must have at least one retread",
     "statusNotAllowed": "A decommissioned tire can't be registered",
     "commentTooLong": "It can't exceed 512 characters"
@@ -108,5 +105,249 @@
     "forbidden": "You don't have permission to register tires",
     "invalid": "Check the form data",
     "unexpected": "We couldn't register the tire. Try again in a few minutes"
+  },
+  "situation": {
+    "EN_STOCK": "In stock",
+    "MONTADO": "Mounted",
+    "EN_REPARACION": "Under repair",
+    "EN_ESPERA": "On hold",
+    "DE_BAJA": "Decommissioned"
+  },
+  "filters": {
+    "search": {
+      "label": "Serial number",
+      "placeholder": "Search by serial number"
+    },
+    "brand": {
+      "label": "Brand",
+      "all": "All"
+    },
+    "status": {
+      "label": "Status",
+      "all": "All"
+    },
+    "situation": {
+      "label": "Operational situation",
+      "all": "All"
+    },
+    "clear": "Clear filters"
+  },
+  "list": {
+    "columns": {
+      "serialNumber": "Serial number",
+      "brand": "Brand",
+      "status": "Status",
+      "situation": "Operational situation",
+      "mileage": "Mileage"
+    },
+    "noSerialNumber": "No serial number",
+    "mileageUnknown": "Not recorded",
+    "mileageValue": "{{value}} km",
+    "empty": {
+      "title": "No tires registered yet",
+      "description": "Register the first tire to start following its lifecycle."
+    },
+    "noResults": {
+      "title": "No tires found",
+      "description": "Try other filters or clear the search."
+    },
+    "error": {
+      "title": "We couldn't load the tires",
+      "description": "Check your connection and try again.",
+      "retry": "Retry"
+    },
+    "pagination": {
+      "summary_one": "{{count}} tire · page {{page}} of {{pages}}",
+      "summary_other": "{{count}} tires · page {{page}} of {{pages}}"
+    },
+    "openDetail": "View details of tire {{serial}}"
+  },
+  "detail": {
+    "description": "Technical data, traceability, location and current operational situation of the tire.",
+    "data": {
+      "title": "Technical data",
+      "serialNumber": "Serial number",
+      "brand": "Brand",
+      "mileage": "Mileage",
+      "mileageSinceRepair": "Km since last repair",
+      "originAxle": "Origin axle",
+      "currentAxle": "Current axle",
+      "retreads": "Retreads",
+      "comment": "Comments"
+    },
+    "notRegistered": "Not recorded",
+    "location": {
+      "title": "Operational location",
+      "unit": "Unit",
+      "position": "Position",
+      "storageCenter": "Storage center",
+      "repairService": "Repair service",
+      "waiting": "On hold",
+      "deregistered": "Decommissioned",
+      "unavailable": "Location not available"
+    },
+    "actions": {
+      "location": "View location",
+      "comingSoon": "Coming soon",
+      "store": "Store in center",
+      "storeBlocked": {
+        "MONTADO": "Unmount it from the unit first",
+        "EN_REPARACION": "Check it back in from repair first"
+      },
+      "repair": "Send to repair",
+      "repairBlocked": {
+        "MONTADO": "Unmount the tire first",
+        "EN_REPARACION": "It is already in repair"
+      }
+    },
+    "notFound": {
+      "title": "The tire no longer exists",
+      "description": "It may have been decommissioned. Refresh the list."
+    },
+    "error": {
+      "title": "The details could not be loaded",
+      "description": "Check your connection and try again.",
+      "retry": "Retry"
+    },
+    "tabs": {
+      "data": "Details",
+      "history": "History"
+    }
+  },
+  "picker": {
+    "tabs": {
+      "label": "Tire origin",
+      "waiting": "Waiting",
+      "stock": "In stock"
+    },
+    "center": {
+      "label": "Storage center",
+      "all": "All centers",
+      "option": "{{name}} ({{count}} in stock)"
+    },
+    "listLabel": "Available tires",
+    "empty": {
+      "waiting": "There are no waiting tires",
+      "stock": "There are no tires in stock",
+      "description": "To be mounted, a tire must be in stock or waiting."
+    },
+    "noResults": {
+      "title": "No available tires found",
+      "description": "Try another serial number, tab or center."
+    }
+  },
+  "loadMore": {
+    "button": "Show more",
+    "loading": "Loading…"
+  },
+  "history": {
+    "listLabel": "Tire events",
+    "empty": {
+      "title": "No events yet",
+      "description": "Once the tire is bought, mounted, unmounted, stored in a center or sent to repair, it will show up here."
+    },
+    "error": {
+      "title": "The history could not be loaded",
+      "description": "Check your connection and try again."
+    },
+    "latest": "Latest event",
+    "loadMoreError": "More events could not be loaded.",
+    "unknownUser": "Unknown user",
+    "types": {
+      "COMPRA": "Purchase",
+      "ASIGNACION": "Mounting",
+      "DESASIGNACION": "Unmounting",
+      "ENVIO_STOCK": "Stock entry",
+      "generic": "Event",
+      "ENVIO_REPARACION": "Sent to repair"
+    },
+    "fields": {
+      "supplier": "Supplier",
+      "unit": "Unit",
+      "position": "Position",
+      "storageCenter": "Storage center",
+      "driver": "Driver",
+      "comment": "Comment",
+      "registeredBy": "Recorded by",
+      "date": "Date and time",
+      "repairService": "Repair service",
+      "repairType": "Repair type"
+    }
+  },
+  "store": {
+    "loadMoreError": "More centers could not be loaded.",
+    "title": "Store {{serial}} in a center",
+    "description": "Choose the storage center where the tire will be kept.",
+    "currentLocation": "Currently in: {{center}}. Choose the center to move it to.",
+    "listLabel": "Storage centers",
+    "current": "Current",
+    "stock": "{{count}} in stock",
+    "cancel": "Cancel",
+    "confirm": "Store",
+    "confirmMove": "Move",
+    "submitting": "Saving…",
+    "empty": {
+      "title": "There are no storage centers",
+      "description": "Register a center in Settings to be able to store tires."
+    },
+    "error": {
+      "title": "The centers could not be loaded",
+      "description": "Check your connection and try again."
+    },
+    "feedback": {
+      "stored": "Tire stored",
+      "moved": "Tire moved",
+      "description": "{{serial}} is now in {{center}}."
+    },
+    "errors": {
+      "conflict": "The tire can no longer be stored in that center. Check its current status.",
+      "notFound": "The tire or the center no longer exists. Choose another center.",
+      "forbidden": "You are not allowed to store tires in a center.",
+      "unexpected": "The tire could not be stored. Try again."
+    }
+  },
+  "repair": {
+    "title": "Send {{serial}} to repair",
+    "description": "Choose the repair service and what needs to be done.",
+    "leavesCenter": "Leaves: {{center}}. Choose the service and what needs to be done.",
+    "service": {
+      "label": "Repair service",
+      "load": "{{count}} in repair",
+      "loadMoreError": "More services could not be loaded.",
+      "empty": {
+        "title": "There are no repair services",
+        "description": "Register a service in Settings to be able to send tires."
+      },
+      "error": {
+        "title": "Could not load the services",
+        "description": "Check your connection and try again."
+      }
+    },
+    "type": {
+      "label": "Repair type"
+    },
+    "types": {
+      "HOMBROS": "Shoulders",
+      "RECAPADO": "Retreading",
+      "VULCANIZADO": "Vulcanizing",
+      "OTROS": "Other"
+    },
+    "comment": {
+      "label": "Comment (optional)",
+      "placeholder": "Details of the request to the service"
+    },
+    "cancel": "Cancel",
+    "confirm": "Send to repair",
+    "submitting": "Sending…",
+    "feedback": {
+      "sent": "Tire sent to repair",
+      "description": "{{serial}} is now at {{service}}."
+    },
+    "errors": {
+      "conflict": "The tire can no longer be sent to repair. Check its current status.",
+      "notFound": "The tire or the service no longer exist. Choose another service.",
+      "forbidden": "You do not have permission to send tires to repair.",
+      "unexpected": "Could not send the tire to repair. Try again."
+    }
   }
 }

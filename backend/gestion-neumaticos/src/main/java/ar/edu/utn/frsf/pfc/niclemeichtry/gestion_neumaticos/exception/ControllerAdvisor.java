@@ -14,6 +14,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import jakarta.persistence.EntityNotFoundException;
 
@@ -31,7 +32,6 @@ import jakarta.persistence.EntityNotFoundException;
 public class ControllerAdvisor {
 
     static final String MENSAJE_SOLICITUD_INVALIDA = "La solicitud es inválida";
-    static final String MENSAJE_CUERPO_INVALIDO = "El cuerpo de la petición es inválido o está mal formado";
     static final String MENSAJE_NO_ENCONTRADO = "El recurso solicitado no existe";
     static final String MENSAJE_ERROR_INTERNO = "Error interno del servidor";
 
@@ -62,6 +62,22 @@ public class ControllerAdvisor {
         return respuesta(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
+    @ExceptionHandler(PosicionOcupadaException.class)
+    public ResponseEntity<ExceptionInfo> handlePosicionOcupadaException(PosicionOcupadaException ex, WebRequest request) {
+        return respuesta(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(PosicionLibreException.class)
+    public ResponseEntity<ExceptionInfo> handlePosicionLibreException(PosicionLibreException ex, WebRequest request) {
+        return respuesta(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(NeumaticoNoDisponibleException.class)
+    public ResponseEntity<ExceptionInfo> handleNeumaticoNoDisponibleException(NeumaticoNoDisponibleException ex,
+            WebRequest request) {
+        return respuesta(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ExceptionInfo> handleGeneralException(Exception ex, WebRequest request) {
         if (ex instanceof ErrorResponse errorResponse) {
@@ -85,6 +101,19 @@ public class ControllerAdvisor {
     @ExceptionHandler(OperacionNoPermitidaException.class)
     public ResponseEntity<ExceptionInfo> handleOperacionNoPermitidaException(OperacionNoPermitidaException ex, WebRequest request) {
         return respuesta(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ExceptionInfo> handleMethodArgumentTypeMismatchException(
+            MethodArgumentTypeMismatchException ex, WebRequest request) {
+        log.warn("Parámetro '{}' con tipo inválido - Request: {}", ex.getName(), request.getDescription(false));
+        return respuesta(HttpStatus.BAD_REQUEST, MENSAJE_SOLICITUD_INVALIDA, request);
+    }
+
+    @ExceptionHandler(ParametroInvalidoException.class)
+    public ResponseEntity<ExceptionInfo> handleParametroInvalidoException(ParametroInvalidoException ex, WebRequest request) {
+        log.warn("Parámetro inválido: {} - Request: {}", ex.getMessage(), request.getDescription(false));
+        return respuesta(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
 
     @ExceptionHandler(UnauthorizedException.class)
@@ -143,7 +172,7 @@ public class ControllerAdvisor {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ExceptionInfo> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex,
             WebRequest request) {
-        return respuesta(HttpStatus.BAD_REQUEST, MENSAJE_CUERPO_INVALIDO, request);
+        return respuesta(HttpStatus.BAD_REQUEST, "El cuerpo de la petición es inválido o está mal formado", request);
     }
 
     /** Mensaje propio para el status de un error de Spring MVC (nunca el de la excepción). */

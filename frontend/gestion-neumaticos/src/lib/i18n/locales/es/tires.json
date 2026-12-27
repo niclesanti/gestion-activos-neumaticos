@@ -65,8 +65,7 @@
     "comment": {
       "label": "Comentarios",
       "placeholder": "Observaciones sobre el neumático (opcional)"
-    },
-    "newTireHint": "Un neumático nuevo se registra con 0 km y sin recapados."
+    }
   },
   "status": {
     "NUEVO": "Nuevo",
@@ -94,8 +93,6 @@
     "retreadsInteger": "Debe ser un número entero",
     "retreadsNegative": "No puede ser negativa",
     "retreadsTooHigh": "No puede superar los 20 recapados",
-    "newTireKm": "Un neumático nuevo debe tener 0 km",
-    "newTireRetreads": "Un neumático nuevo no puede tener recapados",
     "retreadedNeedsRetread": "Un neumático recapado debe tener al menos un recapado",
     "statusNotAllowed": "No se puede registrar un neumático dado de baja",
     "commentTooLong": "No puede superar los 512 caracteres"
@@ -108,5 +105,249 @@
     "forbidden": "No tenés permisos para registrar neumáticos",
     "invalid": "Revisá los datos del formulario",
     "unexpected": "No pudimos registrar el neumático. Intentá de nuevo en unos minutos"
+  },
+  "situation": {
+    "EN_STOCK": "En stock",
+    "MONTADO": "Montado",
+    "EN_REPARACION": "En reparación",
+    "EN_ESPERA": "En espera",
+    "DE_BAJA": "De baja"
+  },
+  "filters": {
+    "search": {
+      "label": "Número de serie",
+      "placeholder": "Buscá por número de serie"
+    },
+    "brand": {
+      "label": "Marca",
+      "all": "Todas"
+    },
+    "status": {
+      "label": "Estado",
+      "all": "Todos"
+    },
+    "situation": {
+      "label": "Situación operativa",
+      "all": "Todas"
+    },
+    "clear": "Limpiar filtros"
+  },
+  "list": {
+    "columns": {
+      "serialNumber": "Número de serie",
+      "brand": "Marca",
+      "status": "Estado",
+      "situation": "Situación operativa",
+      "mileage": "Kilometraje"
+    },
+    "noSerialNumber": "Sin número de serie",
+    "mileageUnknown": "No registrado",
+    "mileageValue": "{{value}} km",
+    "empty": {
+      "title": "Todavía no hay neumáticos registrados",
+      "description": "Registrá el primer neumático para empezar a seguir su ciclo de vida."
+    },
+    "noResults": {
+      "title": "No se encontraron neumáticos",
+      "description": "Probá con otros filtros o limpiá la búsqueda."
+    },
+    "error": {
+      "title": "No pudimos cargar los neumáticos",
+      "description": "Revisá tu conexión e intentá de nuevo.",
+      "retry": "Reintentar"
+    },
+    "pagination": {
+      "summary_one": "{{count}} neumático · página {{page}} de {{pages}}",
+      "summary_other": "{{count}} neumáticos · página {{page}} de {{pages}}"
+    },
+    "openDetail": "Ver la ficha del neumático {{serial}}"
+  },
+  "detail": {
+    "description": "Datos técnicos, trazabilidad, ubicación y situación operativa actual del neumático.",
+    "data": {
+      "title": "Datos técnicos",
+      "serialNumber": "Número de serie",
+      "brand": "Marca",
+      "mileage": "Kilometraje",
+      "mileageSinceRepair": "Km desde la última reparación",
+      "originAxle": "Eje de origen",
+      "currentAxle": "Eje actual",
+      "retreads": "Recapados",
+      "comment": "Comentarios"
+    },
+    "notRegistered": "No registrado",
+    "location": {
+      "title": "Ubicación operativa",
+      "unit": "Unidad",
+      "position": "Posición",
+      "storageCenter": "Centro de almacenamiento",
+      "repairService": "Servicio de reparación",
+      "waiting": "En espera",
+      "deregistered": "De baja",
+      "unavailable": "Ubicación no disponible"
+    },
+    "actions": {
+      "location": "Ver ubicación",
+      "comingSoon": "Próximamente",
+      "store": "Ingresar a centro",
+      "storeBlocked": {
+        "MONTADO": "Primero desmontalo de la unidad",
+        "EN_REPARACION": "Primero reingresalo de la reparación"
+      },
+      "repair": "Enviar a reparación",
+      "repairBlocked": {
+        "MONTADO": "Primero desmontá el neumático",
+        "EN_REPARACION": "Ya está en reparación"
+      }
+    },
+    "notFound": {
+      "title": "El neumático ya no existe",
+      "description": "Pudo haber sido dado de baja. Actualizá el listado."
+    },
+    "error": {
+      "title": "No se pudo cargar la ficha",
+      "description": "Revisá tu conexión e intentá de nuevo.",
+      "retry": "Reintentar"
+    },
+    "tabs": {
+      "data": "Ficha",
+      "history": "Historial"
+    }
+  },
+  "picker": {
+    "tabs": {
+      "label": "Origen del neumático",
+      "waiting": "En espera",
+      "stock": "En stock"
+    },
+    "center": {
+      "label": "Centro de almacenamiento",
+      "all": "Todos los centros",
+      "option": "{{name}} ({{count}} en stock)"
+    },
+    "listLabel": "Neumáticos disponibles",
+    "empty": {
+      "waiting": "No hay neumáticos en espera",
+      "stock": "No hay neumáticos en stock",
+      "description": "Para montar, el neumático tiene que estar en stock o en espera."
+    },
+    "noResults": {
+      "title": "No encontramos neumáticos disponibles",
+      "description": "Probá con otro número de serie, otra pestaña u otro centro."
+    }
+  },
+  "loadMore": {
+    "button": "Mostrar más",
+    "loading": "Cargando…"
+  },
+  "history": {
+    "listLabel": "Eventos del neumático",
+    "empty": {
+      "title": "Todavía no hay eventos",
+      "description": "Cuando se compre, monte, desmonte, ingrese a un centro o se envíe a reparación, va a aparecer acá."
+    },
+    "error": {
+      "title": "No se pudo cargar el historial",
+      "description": "Revisá tu conexión e intentá de nuevo."
+    },
+    "latest": "Último evento",
+    "loadMoreError": "No se pudieron cargar más eventos.",
+    "unknownUser": "Usuario desconocido",
+    "types": {
+      "COMPRA": "Compra",
+      "ASIGNACION": "Asignación",
+      "DESASIGNACION": "Desasignación",
+      "ENVIO_STOCK": "Ingreso a stock",
+      "generic": "Evento",
+      "ENVIO_REPARACION": "Envío a reparación"
+    },
+    "fields": {
+      "supplier": "Proveedor",
+      "unit": "Unidad",
+      "position": "Posición",
+      "storageCenter": "Centro de almacenamiento",
+      "driver": "Conductor",
+      "comment": "Comentario",
+      "registeredBy": "Registrado por",
+      "date": "Fecha y hora",
+      "repairService": "Servicio de reparación",
+      "repairType": "Tipo de reparación"
+    }
+  },
+  "store": {
+    "loadMoreError": "No se pudieron cargar más centros.",
+    "title": "Ingresar {{serial}} a un centro",
+    "description": "Elegí el centro de almacenamiento donde queda el neumático.",
+    "currentLocation": "Hoy en: {{center}}. Elegí el centro al que lo trasladás.",
+    "listLabel": "Centros de almacenamiento",
+    "current": "Actual",
+    "stock": "{{count}} en stock",
+    "cancel": "Cancelar",
+    "confirm": "Ingresar",
+    "confirmMove": "Trasladar",
+    "submitting": "Guardando…",
+    "empty": {
+      "title": "No hay centros de almacenamiento",
+      "description": "Registrá un centro en Configuración para poder ingresar neumáticos."
+    },
+    "error": {
+      "title": "No se pudieron cargar los centros",
+      "description": "Revisá tu conexión e intentá de nuevo."
+    },
+    "feedback": {
+      "stored": "Neumático ingresado",
+      "moved": "Neumático trasladado",
+      "description": "{{serial}} quedó en {{center}}."
+    },
+    "errors": {
+      "conflict": "El neumático ya no se puede ingresar a ese centro. Revisá su situación actual.",
+      "notFound": "El neumático o el centro ya no existen. Elegí otro centro.",
+      "forbidden": "No tenés permiso para ingresar neumáticos a un centro.",
+      "unexpected": "No se pudo ingresar el neumático. Intentá de nuevo."
+    }
+  },
+  "repair": {
+    "title": "Enviar {{serial}} a reparación",
+    "description": "Elegí el servicio de reparación y qué se necesita hacer.",
+    "leavesCenter": "Sale de: {{center}}. Elegí el servicio y qué se necesita hacer.",
+    "service": {
+      "label": "Servicio de reparación",
+      "load": "{{count}} en reparación",
+      "loadMoreError": "No se pudieron cargar más servicios.",
+      "empty": {
+        "title": "No hay servicios de reparación",
+        "description": "Registrá un servicio en Configuración para poder enviar neumáticos."
+      },
+      "error": {
+        "title": "No se pudieron cargar los servicios",
+        "description": "Revisá tu conexión e intentá de nuevo."
+      }
+    },
+    "type": {
+      "label": "Tipo de reparación"
+    },
+    "types": {
+      "HOMBROS": "Hombros",
+      "RECAPADO": "Recapado",
+      "VULCANIZADO": "Vulcanizado",
+      "OTROS": "Otros"
+    },
+    "comment": {
+      "label": "Comentario (opcional)",
+      "placeholder": "Detalles del pedido al servicio"
+    },
+    "cancel": "Cancelar",
+    "confirm": "Enviar a reparación",
+    "submitting": "Enviando…",
+    "feedback": {
+      "sent": "Neumático enviado a reparación",
+      "description": "{{serial}} quedó en {{service}}."
+    },
+    "errors": {
+      "conflict": "El neumático ya no se puede enviar a reparación. Revisá su situación actual.",
+      "notFound": "El neumático o el servicio ya no existen. Elegí otro servicio.",
+      "forbidden": "No tenés permiso para enviar neumáticos a reparación.",
+      "unexpected": "No se pudo enviar el neumático a reparación. Intentá de nuevo."
+    }
   }
 }

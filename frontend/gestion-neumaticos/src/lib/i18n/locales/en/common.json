@@ -5,12 +5,14 @@
   },
   "theme": {
     "toggle": "Change theme",
+    "label": "Theme",
     "light": "Light",
     "dark": "Dark",
     "system": "System"
   },
   "language": {
-    "toggle": "Change language"
+    "toggle": "Change language",
+    "label": "Language"
   },
   "nav": {
     "group": {
@@ -44,10 +46,23 @@
       "confirm": "Log out"
     }
   },
+  "accessLevel": {
+    "ROLE_ADMINISTRADOR": "Administrator",
+    "ROLE_EDITOR": "Editor",
+    "ROLE_LECTOR": "Reader"
+  },
   "footer": {
     "copyright": "© {{year}} · {{appName}}"
   },
   "toast": {
     "close": "Close notification"
+  },
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "numberInput": {
+    "increment": "Increase",
+    "decrement": "Decrease"
   }
 }

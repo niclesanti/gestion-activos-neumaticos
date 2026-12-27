@@ -1,0 +1,40 @@
+{
+  "title": "Proveedores",
+  "description": "Proveedores y establecimientos donde la empresa compra neumáticos.",
+  "actions": { "register": "Registrar proveedor" },
+  "dialog": {
+    "createTitle": "Registrar proveedor",
+    "createDescription": "Completá los datos del proveedor. El contacto y el domicilio son opcionales.",
+    "cancel": "Cancelar",
+    "submit": "Registrar",
+    "submitting": "Registrando…"
+  },
+  "form": {
+    "name": { "label": "Nombre", "placeholder": "Ej.: Neumáticos del Litoral S.A." },
+    "contact": {
+      "legend": "Contacto",
+      "description": "Opcional."
+    },
+    "email": { "label": "Email", "placeholder": "Ej.: ventas@proveedor.com.ar" },
+    "phone": { "label": "Teléfono", "placeholder": "Ej.: (0342) 455-1234" }
+  },
+  "validation": {
+    "required": "Este campo es obligatorio",
+    "maxLength150": "No puede superar los 150 caracteres",
+    "maxLength254": "No puede superar los 254 caracteres",
+    "emailFormat": "Ingresá un email válido (ej.: ventas@proveedor.com.ar)",
+    "phoneFormat": "Usá solo dígitos, espacios, +, -, ( y ), entre 6 y 30 caracteres"
+  },
+  "feedback": {
+    "created": "Proveedor registrado",
+    "createdDescription": "Ya podés asociarlo a la compra de un neumático.",
+    "duplicateName": "Ya existe un proveedor con ese nombre",
+    "forbidden": "No tenés permisos para registrar proveedores",
+    "invalid": "Revisá los datos del formulario",
+    "unexpected": "No pudimos registrar el proveedor. Intentá de nuevo en unos minutos"
+  },
+  "empty": {
+    "title": "Todavía no hay proveedores para mostrar",
+    "description": "Pronto vas a poder buscar, editar y dar de baja proveedores desde acá."
+  }
+}

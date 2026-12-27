@@ -110,6 +110,12 @@ class AutorizacionBaseDatosTests {
 				.hasStackTraceContaining("permission denied");
 	}
 
+	private static void permisoDenegadoPorRls(Runnable operacion) {
+		assertThatThrownBy(operacion::run)
+				.isInstanceOf(DataAccessException.class)
+				.hasStackTraceContaining("row-level security");
+	}
+
 	@Nested
 	@DisplayName("Rol de la conexión")
 	class RolDeConexion {
@@ -375,8 +381,7 @@ class AutorizacionBaseDatosTests {
 		void nadieEscribe() {
 			for (UUID usuario : List.of(admin, editor, lector)) {
 				autenticar(usuario, nivelDe(usuario));
-				permisoDenegado(() -> app.update("INSERT INTO neumaticos.marcas_neumaticos (nombre) VALUES ('Otra')"));
-				permisoDenegado(() -> app.update("UPDATE neumaticos.marcas_neumaticos SET nombre = 'x'"));
+				permisoDenegado(() -> app.update("INSERT INTO neumaticos.marcas_neumaticos (nombre) VALUES ('Otra')"));				permisoDenegado(() -> app.update("UPDATE neumaticos.marcas_neumaticos SET nombre = 'x'"));
 				permisoDenegado(() -> app.update("DELETE FROM neumaticos.marcas_neumaticos"));
 			}
 		}
@@ -395,8 +400,9 @@ class AutorizacionBaseDatosTests {
 
 		private static final String INSERTAR = """
 				INSERT INTO neumaticos.neumaticos (public_id, numero_serie, estado_actual, tipo_origen, tipo_actual,
-				    situacion_operativa_vigente, marca_id)
-				VALUES (?, ?, 'NUEVO', 'TRACCION', 'TRACCION', 'EN_ESPERA', ?)""";
+				    situacion_operativa_vigente, marca_id, created_by, updated_by)
+				VALUES (?, ?, 'NUEVO', 'TRACCION', 'TRACCION', 'EN_ESPERA', ?, seguridad.usuario_actual(),
+				    seguridad.usuario_actual())""";
 
 		private Long marca;
 
@@ -438,7 +444,7 @@ class AutorizacionBaseDatosTests {
 				String serie = "S-" + usuario;
 
 				assertThat(app.update(INSERTAR, UUID.randomUUID(), serie.toUpperCase(), marca)).isOne();
-				assertThat(app.update("UPDATE neumaticos.neumaticos SET comentario = 'ok', en_espera = false "
+				assertThat(app.update("UPDATE neumaticos.neumaticos SET comentario = 'ok', en_espera = false, updated_by = seguridad.usuario_actual() "
 						+ "WHERE numero_serie = ?", serie.toUpperCase())).isOne();
 				permisoDenegado(() -> app.update("DELETE FROM neumaticos.neumaticos"));
 			}
@@ -500,6 +506,537 @@ class AutorizacionBaseDatosTests {
 	}
 
 	@Nested
+	@DisplayName("common.provincias, common.localidades y common.domicilios")
+	class Common {
+
+		private static final String INSERTAR_LOCALIDAD =
+				"INSERT INTO common.localidades (nombre, provincia_id) VALUES (?, ?)";
+		private static final String INSERTAR_DOMICILIO =
+				"INSERT INTO common.domicilios (id, calle, altura, localidad_id) "
+						+ "VALUES (nextval('common.domicilios_id_seq'), ?, ?, ?)";
+
+		private Long provincia;
+		private Long localidad;
+
+		@BeforeEach
+		void preparar() {
+			provincia = owner.queryForObject("SELECT id FROM common.provincias WHERE nombre = 'Santa Fe'", Long.class);
+			localidad = owner.queryForObject("""
+					INSERT INTO common.localidades (nombre, provincia_id) VALUES (?, ?) RETURNING id""",
+					Long.class, "Loc " + UUID.randomUUID(), provincia);
+		}
+
+		@Test
+		@DisplayName("sin sesión no se lee ni se inserta")
+		void sinSesion() {
+			for (String tabla : List.of("provincias", "localidades", "domicilios")) {
+				permisoDenegado(() -> app.queryForObject("SELECT count(*) FROM common." + tabla, Integer.class));
+			}
+			permisoDenegado(() -> app.update(INSERTAR_LOCALIDAD, "Otra", provincia));
+			permisoDenegado(() -> app.update(INSERTAR_DOMICILIO, "Belgrano", "1", localidad));
+		}
+
+		@Test
+		@DisplayName("el lector solo lee: hay 24 provincias")
+		void lectorSoloLee() {
+			autenticar(lector, NivelAcceso.ROLE_LECTOR);
+
+			assertThat(app.queryForObject("SELECT count(*) FROM common.provincias", Integer.class)).isEqualTo(24);
+			assertThat(app.queryForObject("SELECT count(*) FROM common.localidades WHERE id = ?", Integer.class,
+					localidad)).isOne();
+			permisoDenegado(() -> app.update("INSERT INTO common.provincias (nombre) VALUES ('Otra')"));
+			permisoDenegado(() -> app.update(INSERTAR_LOCALIDAD, "Otra " + UUID.randomUUID(), provincia));
+			permisoDenegado(() -> app.update(INSERTAR_DOMICILIO, "Belgrano", "1", localidad));
+			permisoDenegado(() -> app.update("UPDATE common.localidades SET codigo_postal = '3000'"));
+			permisoDenegado(() -> app.update("DELETE FROM common.domicilios"));
+		}
+
+		@Test
+		@DisplayName("editor y administrador insertan, leen y modifican, pero no borran ni cambian ids")
+		void editorYAdministradorEscriben() {
+			for (UUID usuario : List.of(editor, admin)) {
+				autenticar(usuario, nivelDe(usuario));
+				String calle = "Calle " + usuario;
+
+				assertThat(app.update(INSERTAR_DOMICILIO, calle, "1", localidad)).isOne();
+				assertThat(app.update("UPDATE common.domicilios SET piso = '2' WHERE calle = ?", calle)).isOne();
+				assertThat(app.update("UPDATE common.localidades SET codigo_postal = '3000' WHERE id = ?", localidad))
+						.isOne();
+				assertThat(app.update(INSERTAR_LOCALIDAD, "Loc " + UUID.randomUUID(), provincia)).isOne();
+				permisoDenegado(() -> app.update("DELETE FROM common.domicilios"));
+				permisoDenegado(() -> app.update("DELETE FROM common.localidades"));
+				permisoDenegado(() -> app.update("DELETE FROM common.provincias"));
+				permisoDenegado(() -> app.update("UPDATE common.domicilios SET id = id + 1"));
+				permisoDenegado(() -> app.update("UPDATE common.localidades SET provincia_id = provincia_id"));
+			}
+		}
+
+		@Test
+		@DisplayName("una localidad no se repite en la provincia sin distinguir mayúsculas")
+		void localidadUnica() {
+			String nombre = owner.queryForObject("SELECT nombre FROM common.localidades WHERE id = ?", String.class,
+					localidad);
+			autenticar(editor, NivelAcceso.ROLE_EDITOR);
+
+			assertThatThrownBy(() -> app.update(INSERTAR_LOCALIDAD, nombre.toUpperCase(), provincia))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("uk_localidades_provincia_nombre");
+			assertThatThrownBy(() -> app.update(INSERTAR_LOCALIDAD, " Con espacios ", provincia))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_localidades_nombre_formato");
+		}
+
+	}
+
+	@Nested
+	@DisplayName("proveedores.proveedores")
+	class Proveedores {
+
+		private static final String INSERTAR = """
+				INSERT INTO proveedores.proveedores (id, public_id, nombre, email, created_by, updated_by)
+				VALUES (nextval('proveedores.proveedores_id_seq'), ?, ?, ?, seguridad.usuario_actual(),
+				    seguridad.usuario_actual())""";
+
+		@BeforeEach
+		void limpiar() {
+			owner.update("DELETE FROM proveedores.proveedores");
+		}
+
+		@Test
+		@DisplayName("sin sesión no se lee ni se inserta")
+		void sinSesion() {
+			permisoDenegado(() -> app.queryForObject("SELECT count(*) FROM proveedores.proveedores", Integer.class));
+			permisoDenegado(() -> app.update(INSERTAR, UUID.randomUUID(), "P1", null));
+		}
+
+		@Test
+		@DisplayName("el lector solo lee")
+		void lectorSoloLee() {
+			owner.update(INSERTAR, UUID.randomUUID(), "P1", null);
+			autenticar(lector, NivelAcceso.ROLE_LECTOR);
+
+			assertThat(app.queryForObject("SELECT count(*) FROM proveedores.proveedores", Integer.class)).isOne();
+			permisoDenegado(() -> app.update(INSERTAR, UUID.randomUUID(), "P2", null));
+			permisoDenegado(() -> app.update("UPDATE proveedores.proveedores SET telefono = '455123'"));
+			permisoDenegado(() -> app.update("DELETE FROM proveedores.proveedores"));
+		}
+
+		@Test
+		@DisplayName("editor y administrador insertan, leen y modifican, pero no borran ni cambian ids")
+		void editorYAdministradorEscriben() {
+			for (UUID usuario : List.of(editor, admin)) {
+				autenticar(usuario, nivelDe(usuario));
+				String nombre = "P-" + usuario;
+
+				assertThat(app.update(INSERTAR, UUID.randomUUID(), nombre, null)).isOne();
+				assertThat(app.update("UPDATE proveedores.proveedores SET telefono = '455123', updated_by = seguridad.usuario_actual() WHERE nombre = ?",
+						nombre)).isOne();
+				permisoDenegado(() -> app.update("DELETE FROM proveedores.proveedores"));
+				permisoDenegado(() -> app.update("UPDATE proveedores.proveedores SET public_id = ?",
+						UUID.randomUUID()));
+				permisoDenegado(() -> app.update("UPDATE proveedores.proveedores SET id = 1"));
+			}
+			assertThat(owner.queryForObject(
+					"SELECT count(*) FROM proveedores.proveedores WHERE telefono = '455123'", Integer.class))
+					.isEqualTo(2);
+		}
+
+		@Test
+		@DisplayName("el nombre es único sin distinguir mayúsculas y el email se guarda normalizado")
+		void nombreUnicoYEmailNormalizado() {
+			owner.update(INSERTAR, UUID.randomUUID(), "Gomería Sur", null);
+			autenticar(editor, NivelAcceso.ROLE_EDITOR);
+
+			assertThatThrownBy(() -> app.update(INSERTAR, UUID.randomUUID(), "GOMERÍA SUR", null))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("uk_proveedores_nombre");
+			assertThatThrownBy(() -> app.update(INSERTAR, UUID.randomUUID(), "Otro", "Ventas@Sur.com"))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_proveedores_email_formato");
+		}
+
+	}
+
+	@Nested
+	@DisplayName("reparacion.servicios_reparacion")
+	class ServiciosReparacion {
+
+		private static final String INSERTAR = """
+				INSERT INTO reparacion.servicios_reparacion (id, public_id, nombre, email, created_by, updated_by)
+				VALUES (nextval('reparacion.servicios_reparacion_id_seq'), ?, ?, ?, seguridad.usuario_actual(),
+				    seguridad.usuario_actual())""";
+
+		@BeforeEach
+		void limpiar() {
+			owner.update("DELETE FROM reparacion.servicios_reparacion");
+		}
+
+		@Test
+		@DisplayName("sin sesión no se lee ni se inserta")
+		void sinSesion() {
+			permisoDenegado(() -> app.queryForObject("SELECT count(*) FROM reparacion.servicios_reparacion",
+					Integer.class));
+			permisoDenegado(() -> app.update(INSERTAR, UUID.randomUUID(), "S1", null));
+		}
+
+		@Test
+		@DisplayName("el lector solo lee")
+		void lectorSoloLee() {
+			owner.update(INSERTAR, UUID.randomUUID(), "S1", null);
+			autenticar(lector, NivelAcceso.ROLE_LECTOR);
+
+			assertThat(app.queryForObject("SELECT count(*) FROM reparacion.servicios_reparacion", Integer.class))
+					.isOne();
+			permisoDenegado(() -> app.update(INSERTAR, UUID.randomUUID(), "S2", null));
+			permisoDenegado(() -> app.update(
+					"UPDATE reparacion.servicios_reparacion SET cantidad_neumaticos_en_reparacion = 1"));
+			permisoDenegado(() -> app.update("DELETE FROM reparacion.servicios_reparacion"));
+		}
+
+		@Test
+		@DisplayName("editor y administrador insertan, leen y modifican, pero no borran ni cambian ids")
+		void editorYAdministradorEscriben() {
+			for (UUID usuario : List.of(editor, admin)) {
+				autenticar(usuario, nivelDe(usuario));
+				String nombre = "S-" + usuario;
+
+				assertThat(app.update(INSERTAR, UUID.randomUUID(), nombre, null)).isOne();
+				assertThat(app.update("""
+						UPDATE reparacion.servicios_reparacion
+						SET telefono = '455123', cantidad_neumaticos_en_reparacion = 1,
+						    updated_by = seguridad.usuario_actual() WHERE nombre = ?""",
+						nombre)).isOne();
+				permisoDenegado(() -> app.update("DELETE FROM reparacion.servicios_reparacion"));
+				permisoDenegado(() -> app.update("UPDATE reparacion.servicios_reparacion SET public_id = ?",
+						UUID.randomUUID()));
+				permisoDenegado(() -> app.update("UPDATE reparacion.servicios_reparacion SET id = 1"));
+			}
+			assertThat(owner.queryForObject("""
+					SELECT count(*) FROM reparacion.servicios_reparacion
+					WHERE telefono = '455123' AND cantidad_neumaticos_en_reparacion = 1""", Integer.class))
+					.isEqualTo(2);
+		}
+
+		@Test
+		@DisplayName("el nombre es único sin distinguir mayúsculas, el email se guarda normalizado y la cantidad no es negativa")
+		void restricciones() {
+			owner.update(INSERTAR, UUID.randomUUID(), "Gomería Sur", null);
+			autenticar(editor, NivelAcceso.ROLE_EDITOR);
+
+			assertThatThrownBy(() -> app.update(INSERTAR, UUID.randomUUID(), "GOMERÍA SUR", null))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("uk_servicios_reparacion_nombre");
+			assertThatThrownBy(() -> app.update(INSERTAR, UUID.randomUUID(), "Otro", "Ventas@Sur.com"))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_servicios_reparacion_email_formato");
+			assertThatThrownBy(() -> app.update("""
+					UPDATE reparacion.servicios_reparacion SET cantidad_neumaticos_en_reparacion = -1,
+						    updated_by = seguridad.usuario_actual()"""))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_servicios_reparacion_cantidad");
+		}
+
+	}
+
+	@Nested
+	@DisplayName("almacenamiento.centros_almacenamiento")
+	class CentrosAlmacenamiento {
+
+		private static final String INSERTAR = """
+				INSERT INTO almacenamiento.centros_almacenamiento (id, public_id, nombre, domicilio_id, created_by, updated_by)
+				VALUES (nextval('almacenamiento.centros_almacenamiento_id_seq'), ?, ?, ?, seguridad.usuario_actual(),
+				    seguridad.usuario_actual())""";
+
+		/** Sin FK entre módulos: basta un id distinto por centro (es UNIQUE). */
+		private long domicilioId = 1;
+
+		@BeforeEach
+		void limpiar() {
+			owner.update("DELETE FROM almacenamiento.centros_almacenamiento");
+		}
+
+		@Test
+		@DisplayName("sin sesión no se lee ni se inserta")
+		void sinSesion() {
+			permisoDenegado(() -> app.queryForObject("SELECT count(*) FROM almacenamiento.centros_almacenamiento",
+					Integer.class));
+			permisoDenegado(() -> app.update(INSERTAR, UUID.randomUUID(), "C1", domicilioId++));
+		}
+
+		@Test
+		@DisplayName("el lector solo lee")
+		void lectorSoloLee() {
+			owner.update(INSERTAR, UUID.randomUUID(), "C1", domicilioId++);
+			autenticar(lector, NivelAcceso.ROLE_LECTOR);
+
+			assertThat(app.queryForObject("SELECT count(*) FROM almacenamiento.centros_almacenamiento",
+					Integer.class)).isOne();
+			permisoDenegado(() -> app.update(INSERTAR, UUID.randomUUID(), "C2", domicilioId++));
+			permisoDenegado(() -> app.update(
+					"UPDATE almacenamiento.centros_almacenamiento SET cantidad_neumaticos_en_stock = 1"));
+			permisoDenegado(() -> app.update("DELETE FROM almacenamiento.centros_almacenamiento"));
+		}
+
+		@Test
+		@DisplayName("editor y administrador insertan, leen y modifican, pero no borran ni cambian ids")
+		void editorYAdministradorEscriben() {
+			for (UUID usuario : List.of(editor, admin)) {
+				autenticar(usuario, nivelDe(usuario));
+				String nombre = "C-" + usuario;
+
+				assertThat(app.update(INSERTAR, UUID.randomUUID(), nombre, domicilioId++)).isOne();
+				assertThat(app.update("""
+						UPDATE almacenamiento.centros_almacenamiento
+						SET cantidad_neumaticos_en_stock = 1, updated_by = seguridad.usuario_actual()
+						WHERE nombre = ?""", nombre)).isOne();
+				permisoDenegado(() -> app.update("DELETE FROM almacenamiento.centros_almacenamiento"));
+				permisoDenegado(() -> app.update("UPDATE almacenamiento.centros_almacenamiento SET public_id = ?",
+						UUID.randomUUID()));
+				permisoDenegado(() -> app.update("UPDATE almacenamiento.centros_almacenamiento SET id = 1"));
+			}
+			assertThat(owner.queryForObject("""
+					SELECT count(*) FROM almacenamiento.centros_almacenamiento
+					WHERE cantidad_neumaticos_en_stock = 1""", Integer.class))
+					.isEqualTo(2);
+		}
+
+		@Test
+		@DisplayName("el domicilio es obligatorio y no se comparte, el nombre puede repetirse y el stock no es negativo")
+		void restricciones() {
+			owner.update(INSERTAR, UUID.randomUUID(), "Depósito Norte", 500L);
+			autenticar(editor, NivelAcceso.ROLE_EDITOR);
+
+			assertThat(app.update(INSERTAR, UUID.randomUUID(), "Depósito Norte", 501L)).isOne();
+			assertThatThrownBy(() -> app.update(INSERTAR, UUID.randomUUID(), "Otro", null))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("domicilio_id");
+			assertThatThrownBy(() -> app.update(INSERTAR, UUID.randomUUID(), "Otro", 500L))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("uk_centros_almacenamiento_domicilio");
+			assertThatThrownBy(() -> app.update(INSERTAR, UUID.randomUUID(), " Otro", 502L))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_centros_almacenamiento_nombre_formato");
+			assertThatThrownBy(() -> app.update("""
+					UPDATE almacenamiento.centros_almacenamiento SET cantidad_neumaticos_en_stock = -1,
+						    updated_by = seguridad.usuario_actual()"""))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_centros_almacenamiento_cantidad");
+		}
+
+	}
+
+	@Nested
+	@DisplayName("unidades_transporte.configuraciones_unidad y ejes_configuracion")
+	class ConfiguracionesUnidad {
+
+		@Test
+		@DisplayName("los tres roles leen las configuraciones y sus ejes cargados por la migración")
+		void todosLeen() {
+			for (UUID usuario : List.of(admin, editor, lector)) {
+				autenticar(usuario, nivelDe(usuario));
+				assertThat(app.queryForList("SELECT nombre FROM unidades_transporte.configuraciones_unidad ORDER BY id",
+						String.class)).containsExactly("Tractor común", "Tractor para cargas pesadas", "Semirremolque");
+				assertThat(app.queryForObject("SELECT count(*) FROM unidades_transporte.ejes_configuracion",
+						Integer.class)).isEqualTo(8);
+			}
+		}
+
+		@Test
+		@DisplayName("nadie inserta, modifica ni borra configuraciones ni ejes desde la app")
+		void nadieEscribe() {
+			for (UUID usuario : List.of(admin, editor, lector)) {
+				autenticar(usuario, nivelDe(usuario));
+				permisoDenegado(() -> app.update("INSERT INTO unidades_transporte.configuraciones_unidad "
+						+ "(nombre, tipo_unidad, cant_slots_auxilio) VALUES ('Otra', 'TRACTOR', 1)"));
+				permisoDenegado(() -> app.update("UPDATE unidades_transporte.configuraciones_unidad SET nombre = 'x'"));
+				permisoDenegado(() -> app.update("DELETE FROM unidades_transporte.configuraciones_unidad"));
+				permisoDenegado(() -> app.update("INSERT INTO unidades_transporte.ejes_configuracion "
+						+ "(configuracion_id, orden, tipo_eje, rodado) VALUES (1, 9, 'ARRASTRE', 'DUAL')"));
+				permisoDenegado(() -> app.update("UPDATE unidades_transporte.ejes_configuracion SET rodado = 'SIMPLE'"));
+				permisoDenegado(() -> app.update("DELETE FROM unidades_transporte.ejes_configuracion"));
+			}
+		}
+
+		@Test
+		@DisplayName("sin sesión no se leen")
+		void sinSesionNoLee() {
+			permisoDenegado(() -> app.queryForObject("SELECT count(*) FROM unidades_transporte.configuraciones_unidad",
+					Integer.class));
+			permisoDenegado(() -> app.queryForObject("SELECT count(*) FROM unidades_transporte.ejes_configuracion",
+					Integer.class));
+		}
+
+	}
+
+	@Nested
+	@DisplayName("unidades_transporte.unidades_transporte y slots_unidad_transporte")
+	class UnidadesTransporte {
+
+		private static final String INSERTAR_UNIDAD = """
+				INSERT INTO unidades_transporte.unidades_transporte (id, public_id, patente, configuracion_id,
+				    created_by, updated_by)
+				VALUES (nextval('unidades_transporte.unidades_transporte_id_seq'), ?, ?, ?, seguridad.usuario_actual(),
+				    seguridad.usuario_actual())""";
+		private static final String INSERTAR_SLOT_EJE = """
+				INSERT INTO unidades_transporte.slots_unidad_transporte
+				    (id, unidad_id, tipo_slot, nro_eje, tipo_eje, lado, posicion_rueda)
+				VALUES (nextval('unidades_transporte.slots_unidad_transporte_id_seq'), ?, 'EJE', 1, 'DIRECCION',
+				    'IZQUIERDO', 'SIMPLE')""";
+
+		private Long configuracion;
+
+		@BeforeEach
+		void limpiar() {
+			owner.update("DELETE FROM unidades_transporte.slots_unidad_transporte");
+			owner.update("DELETE FROM unidades_transporte.unidades_transporte");
+			configuracion = owner.queryForObject(
+					"SELECT id FROM unidades_transporte.configuraciones_unidad WHERE nombre = 'Tractor común'", Long.class);
+		}
+
+		private Long insertarUnidadConOwner(String patente) {
+			owner.update(INSERTAR_UNIDAD, UUID.randomUUID(), patente, configuracion);
+			return owner.queryForObject("SELECT id FROM unidades_transporte.unidades_transporte WHERE patente = ?",
+					Long.class, patente);
+		}
+
+		@Test
+		@DisplayName("sin sesión no se lee ni se inserta")
+		void sinSesion() {
+			Long unidad = insertarUnidadConOwner("AB123CD");
+
+			permisoDenegado(() -> app.queryForObject("SELECT count(*) FROM unidades_transporte.unidades_transporte",
+					Integer.class));
+			permisoDenegado(() -> app.queryForObject("SELECT count(*) FROM unidades_transporte.slots_unidad_transporte",
+					Integer.class));
+			permisoDenegado(() -> app.update(INSERTAR_UNIDAD, UUID.randomUUID(), "AC456DE", configuracion));
+			permisoDenegado(() -> app.update(INSERTAR_SLOT_EJE, unidad));
+		}
+
+		@Test
+		@DisplayName("el lector solo lee")
+		void lectorSoloLee() {
+			Long unidad = insertarUnidadConOwner("AB123CD");
+			owner.update(INSERTAR_SLOT_EJE, unidad);
+			autenticar(lector, NivelAcceso.ROLE_LECTOR);
+
+			assertThat(app.queryForObject("SELECT count(*) FROM unidades_transporte.unidades_transporte",
+					Integer.class)).isOne();
+			assertThat(app.queryForObject("SELECT count(*) FROM unidades_transporte.slots_unidad_transporte",
+					Integer.class)).isOne();
+			permisoDenegado(() -> app.update(INSERTAR_UNIDAD, UUID.randomUUID(), "AC456DE", configuracion));
+			permisoDenegado(() -> app.update(INSERTAR_SLOT_EJE, unidad));
+			permisoDenegado(() -> app.update("UPDATE unidades_transporte.unidades_transporte SET patente = 'ZZ999ZZ'"));
+			permisoDenegado(() -> app.update("UPDATE unidades_transporte.slots_unidad_transporte "
+					+ "SET neumatico_actual_id = 1"));
+			permisoDenegado(() -> app.update("DELETE FROM unidades_transporte.slots_unidad_transporte"));
+			permisoDenegado(() -> app.update("DELETE FROM unidades_transporte.unidades_transporte"));
+		}
+
+		@Test
+		@DisplayName("editor y administrador insertan unidades y slots y montan neumáticos (V20), pero no cambian "
+				+ "el resto ni borran")
+		void editorYAdministradorInsertan() {
+			for (UUID usuario : List.of(editor, admin)) {
+				autenticar(usuario, nivelDe(usuario));
+				String patente = usuario == editor ? "AB123CD" : "ABC123";
+
+				assertThat(app.update(INSERTAR_UNIDAD, UUID.randomUUID(), patente, configuracion)).isOne();
+				Long unidad = app.queryForObject(
+						"SELECT id FROM unidades_transporte.unidades_transporte WHERE patente = ?", Long.class, patente);
+				assertThat(app.update(INSERTAR_SLOT_EJE, unidad)).isOne();
+				assertThat(app.update("UPDATE unidades_transporte.slots_unidad_transporte SET neumatico_actual_id = ? "
+						+ "WHERE unidad_id = ?", unidad, unidad)).isOne();
+				assertThat(app.update("UPDATE unidades_transporte.unidades_transporte SET updated_at = now(), "
+						+ "updated_by = seguridad.usuario_actual() WHERE id = ?", unidad)).isOne();
+				permisoDenegado(() -> app.update("UPDATE unidades_transporte.unidades_transporte SET patente = 'ZZ999ZZ'"));
+				permisoDenegado(() -> app.update("UPDATE unidades_transporte.unidades_transporte SET public_id = ?",
+						UUID.randomUUID()));
+				permisoDenegado(() -> app.update("UPDATE unidades_transporte.unidades_transporte SET deleted_at = now()"));
+				permisoDenegado(() -> app.update("UPDATE unidades_transporte.unidades_transporte SET created_by = ?",
+						usuario));
+				permisoDenegado(() -> app.update("UPDATE unidades_transporte.slots_unidad_transporte "
+						+ "SET tipo_slot = 'AUXILIO'"));
+				permisoDenegado(() -> app.update("DELETE FROM unidades_transporte.slots_unidad_transporte"));
+				permisoDenegado(() -> app.update("DELETE FROM unidades_transporte.unidades_transporte"));
+			}
+			assertThat(owner.queryForObject("SELECT count(*) FROM unidades_transporte.slots_unidad_transporte",
+					Integer.class)).isEqualTo(2);
+		}
+
+		@Test
+		@DisplayName("la modificación de la unidad firma como updated_by el usuario de la sesión (V20)")
+		void modificacionDeLaUnidadFirmada() {
+			Long unidad = insertarUnidadConOwner("AB123CD");
+			autenticar(editor, NivelAcceso.ROLE_EDITOR);
+
+			permisoDenegadoPorRls(() -> app.update("UPDATE unidades_transporte.unidades_transporte "
+					+ "SET updated_at = now(), updated_by = ? WHERE id = ?", admin, unidad));
+		}
+
+		@Test
+		@DisplayName("un neumático ocupa una sola posición y una posición tiene un solo neumático (V20)")
+		void montajeUnico() {
+			Long unidad = insertarUnidadConOwner("AB123CD");
+			owner.update(INSERTAR_SLOT_EJE, unidad);
+			owner.update("""
+					INSERT INTO unidades_transporte.slots_unidad_transporte (unidad_id, tipo_slot, nro_auxilio)
+					VALUES (?, 'AUXILIO', 1)""", unidad);
+			owner.update("UPDATE unidades_transporte.slots_unidad_transporte SET neumatico_actual_id = 77 "
+					+ "WHERE tipo_slot = 'EJE'");
+
+			assertThatThrownBy(() -> owner.update("UPDATE unidades_transporte.slots_unidad_transporte "
+					+ "SET neumatico_actual_id = 77 WHERE tipo_slot = 'AUXILIO'"))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("uk_slots_unidad_transporte_neumatico");
+			assertThat(owner.update("UPDATE unidades_transporte.slots_unidad_transporte "
+					+ "SET neumatico_actual_id = NULL WHERE tipo_slot = 'EJE'")).isOne();
+		}
+
+		@Test
+		@DisplayName("la patente es única y está normalizada")
+		void patenteUnicaYNormalizada() {
+			insertarUnidadConOwner("AB123CD");
+			autenticar(editor, NivelAcceso.ROLE_EDITOR);
+
+			assertThatThrownBy(() -> app.update(INSERTAR_UNIDAD, UUID.randomUUID(), "AB123CD", configuracion))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("uk_unidades_transporte_patente");
+			for (String invalida : List.of("ab123cd", "AB 123 CD", "AB-123-CD", "A1B2C3")) {
+				assertThatThrownBy(() -> app.update(INSERTAR_UNIDAD, UUID.randomUUID(), invalida, configuracion))
+						.isInstanceOf(DataAccessException.class)
+						.hasStackTraceContaining("ck_unidades_transporte_patente_formato");
+			}
+		}
+
+		@Test
+		@DisplayName("un slot de eje no tiene número de auxilio, uno de auxilio no tiene datos de eje, y no se repiten")
+		void slotsConsistentes() {
+			Long unidad = insertarUnidadConOwner("AB123CD");
+			autenticar(editor, NivelAcceso.ROLE_EDITOR);
+			String insertar = """
+					INSERT INTO unidades_transporte.slots_unidad_transporte
+					    (id, unidad_id, tipo_slot, nro_eje, tipo_eje, lado, posicion_rueda, nro_auxilio)
+					VALUES (nextval('unidades_transporte.slots_unidad_transporte_id_seq'), ?, ?, ?, ?, ?, ?, ?)""";
+
+			assertThat(app.update(insertar, unidad, "AUXILIO", null, null, null, null, 1)).isOne();
+			assertThat(app.update(INSERTAR_SLOT_EJE, unidad)).isOne();
+			assertThatThrownBy(() -> app.update(insertar, unidad, "EJE", 1, "DIRECCION", "IZQUIERDO", "SIMPLE", 2))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_slots_unidad_transporte_consistencia");
+			assertThatThrownBy(() -> app.update(insertar, unidad, "AUXILIO", 1, null, null, null, 2))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_slots_unidad_transporte_consistencia");
+			assertThatThrownBy(() -> app.update(INSERTAR_SLOT_EJE, unidad))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("uk_slots_unidad_transporte_posicion");
+			assertThatThrownBy(() -> app.update(insertar, unidad, "AUXILIO", null, null, null, null, 1))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("uk_slots_unidad_transporte_auxilio");
+		}
+
+	}
+
+	@Nested
 	@DisplayName("trazabilidad.eventos_neumatico")
 	class Trazabilidad {
 
@@ -525,14 +1062,64 @@ class AutorizacionBaseDatosTests {
 		}
 
 		@Test
-		@DisplayName("ningún rol de usuario escribe ni lee el historial")
-		void rolesDeUsuarioSinAcceso() {
+		@DisplayName("los tres roles leen el historial (HU-33), pero ninguno escribe")
+		void rolesDeUsuarioSoloLeen() {
+			owner.update(INSERTAR_COMPRA, 1L);
 			for (UUID usuario : List.of(admin, editor, lector)) {
 				autenticar(usuario, nivelDe(usuario));
-				permisoDenegado(() -> app.update(INSERTAR_COMPRA, 1L));
-				permisoDenegado(() -> app.queryForObject("SELECT count(*) FROM trazabilidad.eventos_neumatico",
-						Integer.class));
+				assertThat(app.queryForObject("SELECT count(*) FROM trazabilidad.eventos_neumatico", Integer.class))
+						.isOne();
+				permisoDenegado(() -> app.update(INSERTAR_COMPRA, 2L));
+				permisoDenegado(() -> app.update("UPDATE trazabilidad.eventos_neumatico SET usuario = 'x'"));
+				permisoDenegado(() -> app.update("DELETE FROM trazabilidad.eventos_neumatico"));
 			}
+		}
+
+		@Test
+		@DisplayName("sin sesión ni siquiera un rol de usuario lee: la política restrictiva exige autenticación")
+		void rolSinUsuarioNoLee() {
+			owner.update(INSERTAR_COMPRA, 1L);
+			Integer visibles = owner.execute((ConnectionCallback<Integer>) conexion -> {
+				conexion.setAutoCommit(false);
+				try (Statement statement = conexion.createStatement()) {
+					statement.execute("SET LOCAL ROLE gn_lector");
+					try (ResultSet resultado = statement
+							.executeQuery("SELECT count(*) FROM trazabilidad.eventos_neumatico")) {
+						resultado.next();
+						return resultado.getInt(1);
+					}
+				} finally {
+					conexion.rollback();
+				}
+			});
+
+			assertThat(visibles).isZero();
+		}
+
+		@Test
+		@DisplayName("asignación y desasignación llevan unidad y posición; los demás tipos no (V20)")
+		void datosDeMontajeSoloEnAsignaciones() {
+			assertThat(app.update("""
+					INSERT INTO trazabilidad.eventos_neumatico (id, tipo, fecha, usuario, neumatico_id, unidad_id,
+					    patente_unidad, slot_id, posicion_slot, conductor_id, nombre_conductor)
+					VALUES (nextval('trazabilidad.eventos_neumatico_id_seq'), 'ASIGNACION', now(), 'usuario', 1, 1,
+					    'AB123CD', 1, 'E1-IZQ', 1, 'Juan Pérez')""")).isOne();
+			assertThatThrownBy(() -> owner.update("""
+					INSERT INTO trazabilidad.eventos_neumatico (tipo, fecha, usuario, neumatico_id)
+					VALUES ('DESASIGNACION', now(), 'usuario', 1)"""))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_eventos_neumatico_datos_montaje");
+			assertThatThrownBy(() -> owner.update("""
+					INSERT INTO trazabilidad.eventos_neumatico (tipo, fecha, usuario, neumatico_id, unidad_id)
+					VALUES ('COMPRA', now(), 'usuario', 1, 1)"""))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_eventos_neumatico_datos_montaje");
+			assertThatThrownBy(() -> owner.update("""
+					INSERT INTO trazabilidad.eventos_neumatico (tipo, fecha, usuario, neumatico_id, unidad_id,
+					    patente_unidad, slot_id, posicion_slot, conductor_id)
+					VALUES ('ASIGNACION', now(), 'usuario', 1, 1, 'AB123CD', 1, 'E1-IZQ', 1)"""))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_eventos_neumatico_conductor_coherente");
 		}
 
 		@Test
@@ -547,11 +1134,194 @@ class AutorizacionBaseDatosTests {
 
 	}
 
+	@Nested
+	@DisplayName("usuarios.resolver_auditores (HU-33)")
+	class ResolverAuditores {
+
+		private static final String RESOLVER = """
+				SELECT public_id, nombre_usuario, nombre_apellido
+				FROM usuarios.resolver_auditores(ARRAY[?, ?, ?]::uuid[]) ORDER BY nombre_usuario""";
+
+		@Test
+		@DisplayName("los tres roles resuelven a todos los firmantes, aunque editor y lector no lean la tabla")
+		void todosResuelven() {
+			for (UUID usuario : List.of(admin, editor, lector)) {
+				autenticar(usuario, nivelDe(usuario));
+
+				List<String> nombres = app.query(RESOLVER, (fila, i) -> fila.getString("nombre_usuario"), admin,
+						editor, lector);
+
+				assertThat(nombres).containsExactly("admin", "editor", "lector");
+			}
+		}
+
+		@Test
+		@DisplayName("solo expone publicId, nombre de usuario y nombre y apellido")
+		void soloTresColumnas() {
+			autenticar(lector, NivelAcceso.ROLE_LECTOR);
+
+			assertThat(app.queryForList("""
+					SELECT p.parameter_name FROM information_schema.routines r
+					JOIN information_schema.parameters p ON p.specific_name = r.specific_name
+					WHERE r.routine_name = 'resolver_auditores' AND p.parameter_mode = 'OUT'
+					ORDER BY p.ordinal_position""", String.class))
+					.containsExactly("public_id", "nombre_usuario", "nombre_apellido");
+		}
+
+		@Test
+		@DisplayName("sin sesión (gn_app) no se puede ejecutar")
+		void sinSesionNoEjecuta() {
+			permisoDenegado(() -> app.queryForList(RESOLVER, admin, editor, lector));
+		}
+
+	}
+
 	private NivelAcceso nivelDe(UUID usuario) {
 		if (usuario.equals(admin)) {
 			return NivelAcceso.ROLE_ADMINISTRADOR;
 		}
 		return usuario.equals(editor) ? NivelAcceso.ROLE_EDITOR : NivelAcceso.ROLE_LECTOR;
+	}
+
+	@Nested
+	@DisplayName("columnas de auditoría (HU-43)")
+	class Auditoria {
+
+		private static final String INSERTAR_PROVEEDOR = """
+				INSERT INTO proveedores.proveedores (id, public_id, nombre, created_by, updated_by)
+				VALUES (nextval('proveedores.proveedores_id_seq'), ?, ?, ?, ?)""";
+
+		@BeforeEach
+		void limpiar() {
+			owner.update("DELETE FROM proveedores.proveedores");
+		}
+
+		private UUID insertarProveedorComo(UUID usuario) {
+			UUID publicId = UUID.randomUUID();
+			autenticar(usuario, nivelDe(usuario));
+			assertThat(app.update(INSERTAR_PROVEEDOR, publicId, "P-" + publicId, usuario, usuario)).isOne();
+			return publicId;
+		}
+
+		@Test
+		@DisplayName("el alta firma con el usuario de la sesión, no con otro")
+		void altaFirmaConElUsuarioDeLaSesion() {
+			autenticar(editor, NivelAcceso.ROLE_EDITOR);
+
+			permisoDenegadoPorRls(() -> app.update(INSERTAR_PROVEEDOR, UUID.randomUUID(), "P1", admin, admin));
+			permisoDenegadoPorRls(() -> app.update(INSERTAR_PROVEEDOR, UUID.randomUUID(), "P2", editor, admin));
+			permisoDenegadoPorRls(() -> app.update(INSERTAR_PROVEEDOR, UUID.randomUUID(), "P3", null, null));
+			assertThat(app.update(INSERTAR_PROVEEDOR, UUID.randomUUID(), "P4", editor, editor)).isOne();
+		}
+
+		@Test
+		@DisplayName("created_at y created_by son inmutables para todos los roles")
+		void creacionInmutable() {
+			UUID proveedor = insertarProveedorComo(editor);
+
+			for (UUID usuario : List.of(editor, admin)) {
+				autenticar(usuario, nivelDe(usuario));
+				permisoDenegado(() -> app.update("UPDATE proveedores.proveedores SET created_by = ?", usuario));
+				permisoDenegado(() -> app.update("UPDATE proveedores.proveedores SET created_at = now()"));
+			}
+			assertThat(owner.queryForObject("SELECT created_by FROM proveedores.proveedores WHERE public_id = ?",
+					UUID.class, proveedor)).isEqualTo(editor);
+		}
+
+		@Test
+		@DisplayName("la modificación firma como updated_by el usuario de la sesión")
+		void modificacionFirmaConElUsuarioDeLaSesion() {
+			UUID proveedor = insertarProveedorComo(editor);
+			autenticar(admin, NivelAcceso.ROLE_ADMINISTRADOR);
+
+			permisoDenegadoPorRls(() -> app.update(
+					"UPDATE proveedores.proveedores SET telefono = '455123', updated_by = ? WHERE public_id = ?",
+					editor, proveedor));
+			permisoDenegadoPorRls(() -> app.update(
+					"UPDATE proveedores.proveedores SET telefono = '455123', updated_by = NULL WHERE public_id = ?",
+					proveedor));
+			assertThat(app.update("""
+					UPDATE proveedores.proveedores SET telefono = '455123', updated_at = now(),
+					    updated_by = seguridad.usuario_actual() WHERE public_id = ?""", proveedor)).isOne();
+			assertThat(owner.queryForObject(
+					"SELECT created_by FROM proveedores.proveedores WHERE public_id = ?", UUID.class, proveedor))
+					.isEqualTo(editor);
+			assertThat(owner.queryForObject(
+					"SELECT updated_by FROM proveedores.proveedores WHERE public_id = ?", UUID.class, proveedor))
+					.isEqualTo(admin);
+		}
+
+		@Test
+		@DisplayName("la baja lógica firma con el usuario de la sesión, es coherente y no borra la fila")
+		void bajaLogica() {
+			UUID proveedor = insertarProveedorComo(editor);
+			autenticar(admin, NivelAcceso.ROLE_ADMINISTRADOR);
+			String dar = """
+					UPDATE proveedores.proveedores SET deleted_at = now(), deleted_by = ?,
+					    updated_at = now(), updated_by = seguridad.usuario_actual() WHERE public_id = ?""";
+
+			// Otro usuario no puede firmar la baja.
+			permisoDenegadoPorRls(() -> app.update(dar, editor, proveedor));
+			// La baja se registra completa: fecha sin usuario (y al revés) viola el CHECK.
+			assertThatThrownBy(() -> app.update(dar, null, proveedor))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_proveedores_baja_coherente");
+			assertThatThrownBy(() -> app.update("""
+					UPDATE proveedores.proveedores SET deleted_by = seguridad.usuario_actual(),
+					    updated_by = seguridad.usuario_actual() WHERE public_id = ?""", proveedor))
+					.isInstanceOf(DataAccessException.class)
+					.hasStackTraceContaining("ck_proveedores_baja_coherente");
+
+			assertThat(app.update(dar, admin, proveedor)).isOne();
+			permisoDenegado(() -> app.update("DELETE FROM proveedores.proveedores WHERE public_id = ?", proveedor));
+			assertThat(owner.queryForObject("""
+					SELECT count(*) FROM proveedores.proveedores
+					WHERE public_id = ? AND deleted_by = ? AND deleted_at IS NOT NULL""",
+					Integer.class, proveedor, admin)).isOne();
+		}
+
+		@Test
+		@DisplayName("los usuarios (solo administrador) también firman altas y modificaciones")
+		void usuariosFirman() {
+			autenticar(admin, NivelAcceso.ROLE_ADMINISTRADOR);
+			String insertar = """
+					INSERT INTO usuarios.usuarios (public_id, nombre_usuario, nombre_apellido, email, clave,
+					    nivel_acceso, created_by, updated_by)
+					VALUES (?, ?, 'Nuevo', ?, ?, 'ROLE_LECTOR', ?, ?)""";
+
+			permisoDenegadoPorRls(() -> app.update(insertar, UUID.randomUUID(), "otro1", "otro1@x.com", HASH_CLAVE,
+					editor, editor));
+			assertThat(app.update(insertar, UUID.randomUUID(), "otro2", "otro2@x.com", HASH_CLAVE, admin, admin))
+					.isOne();
+			permisoDenegadoPorRls(() -> app.update(
+					"UPDATE usuarios.usuarios SET nombre_apellido = 'x', updated_by = ? WHERE public_id = ?",
+					editor, lector));
+			assertThat(app.update("""
+					UPDATE usuarios.usuarios SET nombre_apellido = 'x', updated_by = seguridad.usuario_actual()
+					WHERE public_id = ?""", lector)).isOne();
+		}
+
+		@Test
+		@DisplayName("conductores no se modifican todavía y las unidades solo firman updated_* (V20): sin baja")
+		void sinModificacionTodavia() {
+			autenticar(admin, NivelAcceso.ROLE_ADMINISTRADOR);
+
+			permisoDenegado(() -> app.update("UPDATE conductores.conductores SET updated_by = seguridad.usuario_actual()"));
+			permisoDenegado(() -> app.update(
+					"UPDATE unidades_transporte.unidades_transporte SET deleted_by = seguridad.usuario_actual()"));
+		}
+
+		@Test
+		@DisplayName("el lector solo lee las columnas de auditoría y el administrador las ve de cualquiera")
+		void lecturaDeLasColumnas() {
+			UUID proveedor = insertarProveedorComo(editor);
+			autenticar(lector, NivelAcceso.ROLE_LECTOR);
+
+			assertThat(app.queryForObject("SELECT created_by FROM proveedores.proveedores WHERE public_id = ?",
+					UUID.class, proveedor)).isEqualTo(editor);
+			permisoDenegado(() -> app.update("UPDATE proveedores.proveedores SET deleted_by = seguridad.usuario_actual()"));
+		}
+
 	}
 
 	@Nested

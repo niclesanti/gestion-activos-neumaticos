@@ -1,0 +1,246 @@
+{
+  "title": "Unidades de transporte",
+  "subtitle": "Tractores y semirremolques de la flota, con las posiciones de sus neumáticos.",
+  "actions": {
+    "register": "Registrar unidad"
+  },
+  "dialog": {
+    "createTitle": "Registrar unidad de transporte",
+    "createDescription": "Ingresá la patente y elegí la configuración de ejes. Las posiciones de los neumáticos se generan solas, sin neumáticos asignados.",
+    "cancel": "Cancelar",
+    "submit": "Registrar",
+    "submitting": "Registrando…"
+  },
+  "form": {
+    "plate": {
+      "label": "Patente",
+      "placeholder": "Ej.: AB123CD",
+      "description": "Formato ABC123 o AB123CD. Podés usar espacios o guiones."
+    },
+    "configuration": {
+      "label": "Configuración de ejes",
+      "placeholder": "Elegí una configuración",
+      "loading": "Cargando configuraciones…",
+      "error": "No pudimos cargar las configuraciones",
+      "option": "{{name}} · {{slots}} posiciones"
+    }
+  },
+  "preview": {
+    "title": "Esquema de ejes: {{name}}",
+    "summary": "{{axles}} ejes · {{slots}} posiciones",
+    "front": "Frente",
+    "axle": "Eje {{number}} · {{type}} · {{wheels}}",
+    "spares": "Auxilios",
+    "empty": "Elegí una configuración para ver el esquema de ejes y neumáticos."
+  },
+  "axleTypes": {
+    "DIRECCION": "Dirección",
+    "TRACCION": "Tracción",
+    "ARRASTRE": "Arrastre"
+  },
+  "wheelTypes": {
+    "SIMPLE": "rodado simple",
+    "DUAL": "rodado dual"
+  },
+  "validation": {
+    "required": "Este campo es obligatorio",
+    "configurationRequired": "Elegí una configuración",
+    "maxLength15": "No puede superar los 15 caracteres",
+    "plateFormat": "Ingresá una patente con formato ABC123 o AB123CD"
+  },
+  "feedback": {
+    "created": "Unidad registrada",
+    "createdDescription": "Se generaron {{count}} posiciones para la unidad {{plate}}.",
+    "duplicatePlate": "Ya existe una unidad con esa patente",
+    "configurationNotFound": "La configuración elegida no existe",
+    "forbidden": "No tenés permisos para registrar unidades de transporte",
+    "invalid": "Revisá los datos del formulario",
+    "unexpected": "No pudimos registrar la unidad. Intentá de nuevo en unos minutos"
+  },
+  "list": {
+    "search": {
+      "label": "Patente",
+      "placeholder": "Buscá por patente. Ej.: AB123"
+    },
+    "columns": {
+      "plate": "Patente",
+      "configuration": "Configuración",
+      "type": "Tipo"
+    },
+    "noResults": {
+      "title": "No se encontraron unidades de transporte",
+      "description": "Revisá la patente o probá con menos caracteres."
+    },
+    "empty": {
+      "title": "Todavía no hay unidades de transporte registradas",
+      "description": "Cuando se registren, las vas a ver acá."
+    },
+    "error": {
+      "title": "No se pudo cargar el listado",
+      "description": "Revisá tu conexión e intentá de nuevo.",
+      "retry": "Reintentar"
+    },
+    "pagination": {
+      "summary_one": "{{count}} unidad · página {{page}} de {{pages}}",
+      "summary_other": "{{count}} unidades · página {{page}} de {{pages}}"
+    },
+    "openDetail": "Ver la ficha de la unidad {{plate}}"
+  },
+  "unitTypes": {
+    "TRACTOR": "Tractor",
+    "SEMIRREMOLQUE": "Semirremolque"
+  },
+  "legend": {
+    "occupied": "Ocupada",
+    "empty": "Vacía"
+  },
+  "detail": {
+    "description": "Chasis de la unidad y neumático montado en cada posición.",
+    "data": {
+      "title": "Datos de la unidad",
+      "configuration": "Configuración",
+      "type": "Tipo",
+      "axles": "Ejes",
+      "occupied": "Posiciones ocupadas",
+      "occupiedValue": "{{occupied}} de {{total}}"
+    },
+    "notFound": {
+      "title": "La unidad ya no existe",
+      "description": "Pudo haber sido dada de baja. Actualizá el listado."
+    },
+    "error": {
+      "title": "No se pudo cargar la ficha",
+      "description": "Revisá tu conexión e intentá de nuevo.",
+      "retry": "Reintentar"
+    }
+  },
+  "slot": {
+    "serial": "N.º de serie",
+    "brand": "Marca",
+    "state": "Estado",
+    "mileage": "Kilometraje",
+    "mileageValue": "{{value}} km",
+    "notRegistered": "No registrado",
+    "axleType": "Eje de {{type}}",
+    "noTire": "Sin neumático"
+  },
+  "tireStates": {
+    "NUEVO": "Nuevo",
+    "NUEVO_USADO": "Nuevo usado",
+    "HOMBROS": "Hombros",
+    "RECAPADO": "Recapado",
+    "RECAPADO_USADO": "Recapado usado",
+    "RECAPADO_SIN_GARANTIA": "Recapado sin garantía",
+    "DE_BAJA": "De baja"
+  },
+  "mount": {
+    "mountAction": "Montar neumático",
+    "replaceAction": "Reemplazar neumático",
+    "title": "Montar neumático",
+    "titleReplace": "Reemplazar neumático",
+    "spare": "Auxilio",
+    "steps": {
+      "label": "Pasos del montaje",
+      "tire": {
+        "label": "Neumático",
+        "heading": "¿Qué neumático vas a montar?",
+        "hint": "Buscá por número de serie o elegí la pestaña En espera o En stock. Elegilo con un clic o con Enter."
+      },
+      "driver": {
+        "label": "Conductor",
+        "heading": "¿Asociar un conductor?",
+        "hint": "Es opcional: queda registrado en el historial del neumático. Si no corresponde, tocá Omitir.",
+        "searchLabel": "Buscar conductor",
+        "placeholder": "Buscá por apellido, nombre o DNI",
+        "listLabel": "Conductores activos",
+        "empty": {
+          "title": "No hay conductores activos",
+          "description": "Podés omitir este paso y continuar sin conductor."
+        },
+        "noResults": {
+          "title": "No encontramos conductores",
+          "description": "Probá con otro apellido, nombre o DNI."
+        },
+        "error": {
+          "title": "No pudimos cargar los conductores",
+          "description": "Reintentá o omití este paso.",
+          "retry": "Reintentar"
+        },
+        "clear": "Quitar selección",
+        "dni": "DNI {{dni}}",
+        "pagination": {
+          "summary_one": "{{count}} conductor · página {{page}} de {{pages}}",
+          "summary_other": "{{count}} conductores · página {{page}} de {{pages}}"
+        }
+      },
+      "confirm": {
+        "label": "Confirmar",
+        "heading": "Revisá el montaje antes de confirmar"
+      }
+    },
+    "outgoing": {
+      "title": "Esta posición ya tiene un neumático",
+      "description": "El neumático {{serial}} ({{brand}}) se va a desmontar y va a quedar en espera."
+    },
+    "summary": {
+      "tire": "Neumático",
+      "destination": "Destino",
+      "driver": "Conductor",
+      "outgoing": "Neumático que se desmonta",
+      "noDriver": "Sin conductor",
+      "fromWaiting": "En espera",
+      "fromCenter": "En stock en {{name}}",
+      "outgoingResult": "{{brand}} · queda en espera",
+      "change": "Cambiar",
+      "changeTire": "Cambiar el neumático",
+      "changeDriver": "Cambiar el conductor"
+    },
+    "immutable": {
+      "title": "Queda registrado en el historial",
+      "description": "El montaje queda registrado en el historial del neumático de forma inmutable, con la fecha y tu usuario."
+    },
+    "acknowledge": {
+      "mount": "Entiendo que el montaje queda registrado en el historial y no se puede editar.",
+      "replace": "Entiendo que se va a desmontar el neumático {{serial}} (queda en espera) y que el reemplazo queda registrado en el historial."
+    },
+    "actions": {
+      "cancel": "Cancelar",
+      "back": "Atrás",
+      "continue": "Continuar",
+      "skip": "Omitir",
+      "confirm": "Confirmar montaje",
+      "confirmReplace": "Confirmar reemplazo",
+      "submitting": "Montando…"
+    },
+    "feedback": {
+      "mounted": "Neumático montado",
+      "replaced": "Neumático reemplazado",
+      "description": "{{serial}} quedó en {{plate}} · {{position}}."
+    },
+    "errors": {
+      "slotTaken": "Mientras elegías, se montó otro neumático en esta posición. Revisá el reemplazo y confirmalo de nuevo.",
+      "tireUnavailable": "El neumático elegido ya no está disponible (lo montaron o cambió de situación). Elegí otro.",
+      "notFound": "El neumático, el conductor o la posición ya no existen. Revisá la selección.",
+      "forbidden": "No tenés permisos para montar neumáticos",
+      "unexpected": "No pudimos montar el neumático. Intentá de nuevo en unos minutos"
+    }
+  },
+  "unmount": {
+    "action": "Desmontar neumático",
+    "title": "¿Desmontar el neumático?",
+    "description": "Se va a desmontar el neumático {{serial}} de la posición {{position}}. Queda en espera y el desmontaje se registra en el historial.",
+    "cancel": "Cancelar",
+    "confirm": "Desmontar",
+    "submitting": "Desmontando…",
+    "feedback": {
+      "done": "Neumático desmontado",
+      "description": "{{serial}} salió de {{plate}} ({{position}}) y quedó en espera."
+    },
+    "errors": {
+      "alreadyFree": "La posición ya estaba libre. Actualizamos la ficha.",
+      "notFound": "La unidad o la posición ya no existen. Actualizamos la ficha.",
+      "forbidden": "No tenés permisos para desmontar neumáticos",
+      "unexpected": "No pudimos desmontar el neumático. Intentá de nuevo en unos minutos"
+    }
+  }
+}

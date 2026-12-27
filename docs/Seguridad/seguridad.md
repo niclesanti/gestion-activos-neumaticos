@@ -15,7 +15,7 @@ Decisiones de diseño tomadas al implementar **HU-01 (Iniciar sesión)**, **HU-0
 ```
  Navegador (React)                          Backend (Spring Boot)
  ─────────────────                          ─────────────────────
- LoginCard ── POST /api/auth/login ───────► AuthController ─► AuthServiceImpl
+ LoginCard ── POST /api/v1/auth/login ────► AuthController ─► AuthServiceImpl
                                                                 ├─ UsuarioRepository (Argon2id)
             ◄── { token JWT, expiraEn, usuario } ───────────────┘─ TokenService.generar()
 
@@ -24,7 +24,7 @@ Decisiones de diseño tomadas al implementar **HU-01 (Iniciar sesión)**, **HU-0
                                               ├─ jti no revocado (seguridad.tokens_revocados)
                                               └─ rol vigente en la base (usuarios.nivel_acceso_vigente)
 
- Logout ── POST /api/auth/logout ─────────► TokenService.revocar(jti)
+ Logout ── POST /api/v1/auth/logout ──────► TokenService.revocar(jti)
 ```
 
 | Pieza | Dónde |
@@ -73,7 +73,7 @@ Decisiones de diseño tomadas al implementar **HU-01 (Iniciar sesión)**, **HU-0
 
 Un JWT no tiene estado: una vez firmado, es válido hasta que vence. Para que "cerrar sesión" invalide de verdad el token, se mantiene una **lista de revocación**:
 
-- `POST /api/auth/logout` guarda el `jti` y su expiración en `seguridad.tokens_revocados`.
+- `POST /api/v1/auth/logout` guarda el `jti` y su expiración en `seguridad.tokens_revocados`.
 - `TokenNoRevocadoValidator` rechaza cualquier token cuyo `jti` esté en esa tabla, y también los tokens sin `jti` o con un `jti` que no sea un UUID.
 - Una tarea diaria (`LimpiezaTokensRevocadosTask`, 03:00) borra las filas ya vencidas, que de todos modos rechaza la validación de `exp`. La tabla solo crece con logouts de tokens que todavía no vencieron.
 
@@ -161,9 +161,36 @@ Endpoints de negocio anotados hasta ahora:
 
 | Endpoint | Anotación | Quiénes |
 |---|---|---|
-| `POST /api/neumatico` (alta, HU-11) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
-| `GET /api/neumatico/marcas` | `hasRole('LECTOR')` | Los tres roles |
-| `GET /api/proveedores` (mock provisorio) | `hasRole('LECTOR')` | Los tres roles |
+| `POST /api/v1/neumaticos` (alta, HU-11) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
+| `GET /api/v1/neumaticos` (búsqueda paginada por número de serie, marca, estado y situación operativa, HU-28; `situacion` repetible y `centro`, HU-31) | `hasRole('LECTOR')` | Los tres roles; la página `/tires` también está abierta al lector, en solo lectura (HU-14, `ROUTE_ACCESS` sin la ruta). El nombre del centro de cada fila se lee de almacenamiento, donde el lector ya tiene `SELECT` (V18) |
+| `GET /api/v1/neumaticos/{publicId}/eventos` (historial de trazabilidad del neumático, paginado, HU-33) | `hasRole('LECTOR')` | Los tres roles; 404 si el neumático no existe o tiene baja lógica. Orden fijo fecha e id descendentes (el `sort` se ignora). Lee `trazabilidad.eventos_neumatico` (`SELECT` desde `V22`) y resuelve a quien registró cada evento con `usuarios.resolver_auditores` |
+| `GET /api/v1/neumaticos/{publicId}` (ficha del neumático con su ubicación operativa, HU-14) | `hasRole('LECTOR')` | Los tres roles; 404 si no existe o tiene baja lógica. La ubicación se lee de unidades, almacenamiento y reparación, donde el lector ya tiene `SELECT` (V16, V17, V18) |
+| `PUT /api/v1/neumaticos/{publicId}/centro-almacenamiento` (ingreso a un centro de almacenamiento, HU-39) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 (y, aunque llegara al servicio, la base le niega el `UPDATE`). 404 si el neumático o el centro no existen o tienen baja; 409 si está montado, en reparación, de baja o ya en ese centro. Bloquea el neumático y los centros (`SELECT … FOR UPDATE`, centros en orden de id) y el evento `ENVIO_STOCK` lo inserta `gn_app` desde trazabilidad (`V21`, sin GRANTs nuevos) |
+| `PUT /api/v1/neumaticos/{publicId}/servicio-reparacion` (envío a un servicio de reparación, HU-36) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 (y, aunque llegara al servicio, la base le niega el `UPDATE`). 400 sin servicio, sin tipo (`HOMBROS`, `RECAPADO`, `VULCANIZADO`, `OTROS`) o con uno desconocido; 404 si el neumático o el servicio no existen o tienen baja; 409 si está montado (hay que desmontarlo primero), en reparación o de baja. Bloquea el neumático, el servicio y, si estaba en stock, el centro (`SELECT … FOR UPDATE`, en ese orden); el evento `ENVIO_REPARACION` lo inserta `gn_app` desde trazabilidad (`V23`, sin GRANTs nuevos) |
+| `GET /api/v1/neumaticos/marcas` | `hasRole('LECTOR')` | Los tres roles |
+| `POST /api/v1/proveedores` (alta de proveedor, HU-24) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
+| `GET /api/v1/proveedores` | `hasRole('LECTOR')` | Los tres roles |
+| `POST /api/v1/servicios-reparacion` (alta de servicio de reparación, HU-18) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
+| `GET /api/v1/servicios-reparacion` (servicios activos con su carga, sin paginar) | `hasRole('LECTOR')` | Los tres roles; no lista los servicios dados de baja ni expone contacto ni domicilio |
+| `GET /api/v1/servicios-reparacion?page=` (mismo recurso paginado, 10/20, con carga y domicilio; envío a reparación, HU-36) | `hasRole('LECTOR')` | Los tres roles. Orden fijo nombre e id (el `sort` se ignora). El domicilio se lee de `common` con el `SELECT` que ya tienen los tres roles (`V14`, sin GRANTs nuevos); no expone email ni teléfono |
+| `GET /api/v1/servicios-reparacion/{publicId}/neumaticos` (neumáticos en reparación de un servicio, paginados, 10/20; auditoría de unidades entregadas, HU-37) | `hasRole('LECTOR')` | Los tres roles. Solo lectura con los `SELECT` que ya tienen los tres roles sobre `reparacion`, `neumaticos` y `trazabilidad` (sin GRANTs ni migración). Orden `numeroSerie` (por defecto) o `fechaEnvio`; otro campo responde 400. 404 si el servicio no existe o tiene baja lógica; no expone ids internos |
+| `POST /api/v1/centros-almacenamiento` (alta de centro de almacenamiento) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
+| `GET /api/v1/centros-almacenamiento` (centros activos con su stock, sin paginar; buscador del montaje, HU-31) | `hasRole('LECTOR')` | Los tres roles |
+| `GET /api/v1/centros-almacenamiento?page=` (mismo recurso paginado, 10/20, con stock y domicilio; ingreso a un centro, HU-39, y página de stock `/storage`, HU-40) | `hasRole('LECTOR')` | Los tres roles; `/storage` también está abierta al lector (`ROUTE_ACCESS` sin la ruta), que lista el stock de cada centro con `GET /api/v1/neumaticos?centro=&situacion=EN_STOCK`. Orden fijo nombre e id (el `sort` se ignora). El domicilio se lee de `common` con el `SELECT` que ya tienen los tres roles (`V14`, sin GRANTs nuevos) |
+| `GET /api/v1/provincias` | `hasRole('LECTOR')` | Los tres roles |
+| `POST /api/v1/conductores` (alta de conductor) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
+| `GET /api/v1/conductores` (conductores activos paginados, búsqueda `q` por apellido, nombre o DNI; montaje, HU-31) | `hasRole('LECTOR')` | Los tres roles |
+| `POST /api/v1/unidades-transporte` (alta de unidad, HU-07) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 |
+| `GET /api/v1/unidades-transporte/configuraciones` | `hasRole('LECTOR')` | Los tres roles |
+| `GET /api/v1/unidades-transporte` (búsqueda paginada por patente, HU-27) | `hasRole('LECTOR')` | Los tres roles |
+| `GET /api/v1/unidades-transporte/{publicId}` (ficha de una unidad con sus neumáticos montados, HU-10) | `hasRole('LECTOR')` | Los tres roles; una unidad dada de baja responde 404 |
+| `PUT /api/v1/unidades-transporte/{publicId}/slots/{codigo}/neumatico` (montar un neumático en una posición, con reemplazo opcional, HU-31) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 y en la ficha no ve la acción (`transportUnits.assignTire`). En la base, solo administrador y editor tienen `UPDATE (neumatico_actual_id)` sobre los slots y `UPDATE (updated_at, updated_by)` sobre la unidad (V20) |
+| `DELETE /api/v1/unidades-transporte/{publicId}/slots/{codigo}/neumatico` (desmontar el neumático de una posición, HU-32) | `hasRole('EDITOR')` | Editor y administrador; el lector recibe 403 y en la ficha no ve la acción (`transportUnits.unassignTire`). Sin migración nueva: usa los mismos `UPDATE (neumatico_actual_id)` y `UPDATE (updated_at, updated_by)` de V20, y bloquea la unidad (`SELECT … FOR UPDATE`) para serializar desmontajes simultáneos |
+| `GET /api/v1/<recurso>/auditoria` (consulta de auditoría, HU-43), para `usuarios`, `neumaticos`, `conductores`, `proveedores`, `servicios-reparacion`, `unidades-transporte` y `centros-almacenamiento` | `hasRole('ADMINISTRADOR')` | Solo el administrador; editor y lector reciben 403. Solo lectura: no existe ningún `POST`/`PUT`/`DELETE` sobre `/auditoria` |
+
+### 2.10.2 Actuator y puerto de gestión
+
+`health` y `prometheus` se sirven en el puerto de gestión **8081**, que no se publica ni pasa por el Tunnel: solo lo alcanza Alloy dentro de la red de Docker. Una `SecurityFilterChain` propia (`SecurityActuatorConfig`, anterior a la principal) los deja en `permitAll` y hace `denyAll` del resto; `env`, `heapdump`, `loggers` e `info` ni siquiera están expuestos, y en el puerto 8080 `/actuator/**` responde 404. `health` no muestra detalles. La protección es de red, no de credenciales. Diseño completo en [`decisiones-observabilidad.md`](../Obs&Tel/decisiones-observabilidad.md).
 
 ### 2.10.1 Cabeceras HTTP de la API
 
@@ -219,6 +246,8 @@ El login ocurre antes de que haya un usuario. En lugar de abrir la tabla a `gn_a
 
 Con el mismo patrón, `usuarios.nivel_acceso_vigente(public_id)` (`V9`) devuelve solo el nivel de acceso actual (o `NULL`) mientras se autentica el token. La ejecuta únicamente `gn_app`.
 
+`usuarios.resolver_auditores(uuid[])` (`V22`, HU-33) es otra `SECURITY DEFINER` con `search_path` vacío: dados los `publicId` de quienes firmaron operaciones, devuelve solo `public_id`, `nombre_usuario` y `nombre_apellido` (nunca email, clave ni nivel de acceso). La ejecutan los tres roles de usuario, no `PUBLIC` ni `gn_app`: hace falta porque Editor y Lector solo leen su propia fila de `usuarios` (V4) y, sin ella, no podrían ver quién registró cada evento del historial. Es el desvío consciente de exponer a Editor y Lector el nombre de usuario y el nombre y apellido de los firmantes. La usa `AuditoresResolverImpl` (también para el endpoint de auditoría).
+
 **`seguridad.tokens_revocados`** (`V5`, `V8`):
 
 - `gn_app` la lee, porque comprobar la revocación es parte de autenticar el token.
@@ -239,7 +268,59 @@ Con el mismo patrón, `usuarios.nivel_acceso_vigente(public_id)` (`V9`) devuelve
 - El número de serie no se puede modificar una vez registrado (HU-11): además de `updatable = false` en la entidad, la base no da `UPDATE` sobre la columna. Se guarda recortado y en mayúsculas (`CHECK`), así la unicidad no distingue mayúsculas; varios neumáticos pueden no tener número de serie (`NULL`).
 - Las marcas son un catálogo que solo se carga por migraciones.
 
-**`trazabilidad.eventos_neumatico`** (`V11`, una sola tabla para todos los subtipos de evento — herencia `SINGLE_TABLE` con `tipo` como discriminador): el historial lo escriben solo los listeners asíncronos de eventos de dominio, que corren como el sistema (`gn_app`). Por eso `gn_app` es el único rol con `INSERT` (y una política permisiva `TO gn_app`), y ningún rol de usuario escribe, modifica, borra ni, por ahora, lee el historial (la lectura se habilita con el endpoint de consulta). La tabla lleva igual RLS y la política restrictiva para los tres roles; un `CHECK` por subtipo impide que un evento lleve columnas de otro subtipo.
+**`conductores.conductores`** (`V13`):
+
+| | Administrador | Editor | Lector |
+|---|:-:|:-:|:-:|
+| SELECT | ✔ | ✔ | ✔ |
+| INSERT | ✔ | ✔ | ✘ |
+| UPDATE / DELETE | ✘ | ✘ | ✘ |
+
+- Por ahora solo existe el alta: `UPDATE` y `DELETE` se habilitan con las historias de edición y baja.
+- El DNI es opcional y único (varios conductores pueden no tenerlo, `NULL`). Se guarda recortado y con 7 u 8 dígitos sin puntos (`CHECK`); nombre y apellido, recortados y no vacíos.
+- `RegistroConductorIntegrationTests` verifica contra PostgreSQL que el lector no inserta ni llamando directo al servicio (`permission denied`).
+
+**`common.provincias`, `common.localidades`, `common.domicilios`** (`V14`) y **`proveedores.proveedores`** (`V15`):
+
+| | Administrador | Editor | Lector |
+|---|:-:|:-:|:-:|
+| SELECT | ✔ | ✔ | ✔ |
+| INSERT | ✔ | ✔ | ✘ |
+| UPDATE (sin `id` ni `public_id`) | ✔ | ✔ | ✘ |
+| DELETE | ✘ | ✘ | ✘ |
+
+- Las provincias (24) las carga `V14`. Las localidades se crean al registrar un domicilio con una localidad nueva, con un upsert (`INSERT … ON CONFLICT`) sobre el índice único `(provincia_id, lower(nombre))`; por eso editor y administrador tienen `UPDATE` sobre `codigo_postal` (completa uno faltante, nunca pisa uno cargado).
+- **Domicilio por referencia, sin FK entre módulos.** `proveedores.proveedores.domicilio_id` guarda solo el id (`UNIQUE`: composición 1-1) y el domicilio se crea y se lee únicamente por la fachada `common.api.DomicilioApi`, en la misma transacción que el proveedor: si el alta del proveedor falla, el domicilio se revierte con ella. Como nadie tiene `DELETE`, la referencia no queda colgada.
+- El nombre del proveedor es único sin distinguir mayúsculas (índice sobre `lower(nombre)`); el email se guarda recortado y en minúsculas (`CHECK`).
+- `AutorizacionBaseDatosTests` cubre los permisos de las cuatro tablas y `RegistroProveedorIntegrationTests` que el lector no inserta ni llamando directo al servicio.
+
+**`reparacion.servicios_reparacion`** (`V17`, HU-18): mismo esquema de permisos que proveedores (los tres roles `SELECT`; administrador y editor `INSERT` y `UPDATE` de columnas, sin `id` ni `public_id`; nadie `DELETE`; RLS con la política restrictiva de autenticación). El domicilio se guarda por referencia (`domicilio_id UNIQUE`, sin FK entre módulos) y se crea por `common.api.DomicilioApi` en la misma transacción. El nombre es único sin distinguir mayúsculas y `cantidad_neumaticos_en_reparacion` tiene un `CHECK (>= 0)`: la entidad la incrementa (`enviarNeumaticoReparacion`) y decrementa (`reingresarNeumatico`, que rechaza bajar de 0); por eso esa columna es actualizable por administrador y editor. Cubierto por `AutorizacionBaseDatosTests` y `RegistroServicioReparacionIntegrationTests`.
+
+**`almacenamiento.centros_almacenamiento`** (`V18`): mismo esquema de permisos que servicios de reparación (los tres roles `SELECT`; administrador y editor `INSERT` y `UPDATE` de columnas, sin `id` ni `public_id`; nadie `DELETE`; RLS con la política restrictiva de autenticación). El domicilio es obligatorio: `domicilio_id NOT NULL UNIQUE`, por referencia y sin FK entre módulos, creado por `common.api.DomicilioApi` en la misma transacción. El nombre no es único. `cantidad_neumaticos_en_stock` arranca en 0 y tiene un `CHECK (>= 0)`: la entidad la incrementa (`agregarNeumaticoStock`) y decrementa (`removerNeumaticoStock`, que rechaza bajar de 0). Cubierto por `AutorizacionBaseDatosTests` y `RegistroCentroAlmacenamientoIntegrationTests`.
+
+**`unidades_transporte.configuraciones_unidad`, `unidades_transporte.ejes_configuracion`** (`V16`, catálogo):
+
+| | Administrador | Editor | Lector |
+|---|:-:|:-:|:-:|
+| SELECT | ✔ | ✔ | ✔ |
+| INSERT / UPDATE / DELETE | ✘ | ✘ | ✘ |
+
+**`unidades_transporte.unidades_transporte`, `unidades_transporte.slots_unidad_transporte`** (`V16`):
+
+| | Administrador | Editor | Lector |
+|---|:-:|:-:|:-:|
+| SELECT | ✔ | ✔ | ✔ |
+| INSERT | ✔ | ✔ | ✘ |
+| UPDATE (slot: `neumatico_actual_id`; unidad: `updated_at`, `updated_by`) | ✔ | ✔ | ✘ |
+| DELETE | ✘ | ✘ | ✘ |
+
+- Las tres configuraciones de la empresa (tractor común, tractor para cargas pesadas y semirremolque) y sus ejes las carga `V16`; nadie las modifica desde la app.
+- El alta (HU-07) inserta la unidad y todos sus slots en la misma transacción. El montaje de neumáticos (HU-31, `V20`) solo cambia el neumático del slot y firma la unidad (`updated_*`, política `UPDATE` con la misma firma que `V19`); el resto de la posición, la patente, la configuración y la baja no tienen `GRANT UPDATE` (la entidad del slot los marca `updatable = false` y la unidad usa `@DynamicUpdate`). Dos índices únicos parciales (`slots(neumatico_actual_id)` y `neumaticos(slot_montado_id)`) impiden que un neumático quede en dos posiciones o una posición con dos neumáticos aunque dos montajes concurrentes pasen la validación; el descuento del stock del centro bloquea su fila (`SELECT … FOR UPDATE`).
+- La patente se guarda normalizada (mayúsculas, sin espacios ni guiones) y la base exige el formato anterior `ABC123` o Mercosur `AB123CD` (`CHECK`); la unicidad recae sobre ese valor. Un `CHECK` exige que un slot de eje tenga número de eje, tipo, lado y posición y no número de auxilio, y al revés en un slot de auxilio.
+- `neumatico_actual_id` es una referencia por id al módulo `neumaticos`, sin FK entre schemas.
+- `AutorizacionBaseDatosTests` cubre los permisos y restricciones de las cuatro tablas y `RegistroUnidadTransporteIntegrationTests` que el lector no inserta ni llamando directo al servicio.
+
+**`trazabilidad.eventos_neumatico`** (`V11`, una sola tabla para todos los subtipos de evento — herencia `SINGLE_TABLE` con `tipo` como discriminador): el historial lo escriben solo los listeners asíncronos de eventos de dominio, que corren como el sistema (`gn_app`). Por eso `gn_app` es el único rol con `INSERT` (y una política permisiva `TO gn_app`), y ningún rol de usuario escribe, modifica ni borra el historial. Desde `V22` (HU-33) los tres roles lo **leen**: `GRANT SELECT` y una política permisiva `FOR SELECT USING (true)` (cualquier usuario autenticado ve el historial de cualquier neumático; la restrictiva sigue exigiendo autenticación). La tabla lleva igual RLS y la política restrictiva para los tres roles; un `CHECK` por subtipo impide que un evento lleve columnas de otro subtipo.
 
 **Listeners asíncronos y contexto de seguridad.** El executor de `@Async` **sí propaga** el `SecurityContext` del request que publicó el evento: `spring-modulith-starter-insight` (observability) lo decora con un `ContextPropagatingTaskDecorator`, y Spring Security registra un accesor de context-propagation. Sin cuidado, un listener escribiría con el rol del usuario (y fallaría contra trazabilidad, o al revés, tendría permisos de más). Por eso los listeners que escriben datos del sistema envuelven la escritura en `security.ComoSistema.ejecutar(...)`, que limpia el contexto, y abren la transacción adentro (sin `@Transactional` en el método, ver `CompraNeumaticoListener`). Lo verifica `RegistroNeumaticoIntegrationTests` contra PostgreSQL.
 
@@ -271,6 +352,32 @@ Con el mismo patrón, `usuarios.nivel_acceso_vigente(public_id)` (`V9`) devuelve
 
 ---
 
+### 2.12 Auditoría de registros (HU-43)
+
+Toda raíz de agregado de negocio (`Usuario`, `Neumatico`, `Conductor`, `ProveedorNeumaticos`, `ServicioReparacion`, `UnidadTransporte`, `CentroAlmacenamiento`) hereda de `common.auditoria.AuditableEntity`, una `@MappedSuperclass` con seis columnas: `created_at`/`created_by`, `updated_at`/`updated_by` y `deleted_at`/`deleted_by`. Nadie las asigna a mano (no hay setters ni entran en los `@Builder`).
+
+**Quién y cuándo se completan.** Spring Data JPA Auditing (`@CreatedBy`, `@LastModifiedBy`, `@CreatedDate`, `@LastModifiedDate`, `AuditingEntityListener`):
+
+- `security.auditoria.AuditorActual` (`AuditorAware<UUID>`) devuelve el `publicId` del JWT autenticado, el mismo valor que `RolBaseDatosDataSource` pasa a la base. Sin usuario (login, tareas del sistema con `ComoSistema`) no hay auditor y la columna queda en `NULL`.
+- El reloj es un bean `Clock` (`AuditoriaJpaConfig`), para fijar la hora en los tests.
+- La baja es **lógica**: `AuditableEntity.darDeBaja(usuario, fecha)` registra `deleted_*` y falla si el registro ya estaba dado de baja. Nunca hay `DELETE` físico. Los endpoints de baja los traen las historias de cada módulo.
+- Si un servicio modifica solo un hijo del agregado (por ejemplo, el domicilio), tiene que tocar la raíz para que su `updated_*` cambie.
+
+**Respaldo en la base de datos** (`V19__auditoria_entidades.sql`), para que la firma no dependa solo de la aplicación:
+
+- `created_*` no entra en ningún `GRANT UPDATE`: es inmutable para todos los roles. `updated_*` y `deleted_*` se agregan a los `GRANT UPDATE (...)` por columna donde ya había `UPDATE`. Conductores y unidades de transporte todavía no se modifican y siguen sin `UPDATE`.
+- Las políticas de `INSERT` exigen `created_by = seguridad.usuario_actual() AND updated_by = created_by`; las de `UPDATE`, `updated_by = seguridad.usuario_actual()` y, si hay baja, `deleted_by = seguridad.usuario_actual()`. Nadie puede firmar a nombre de otro, aunque la aplicación tuviera un bug.
+- `CHECK (deleted_at IS NULL) = (deleted_by IS NULL)`: la baja se registra completa.
+- `created_at`/`updated_at` tienen `DEFAULT now()` solo para las cargas del owner (seed, migraciones). Las filas anteriores a la auditoría tienen `created_by`/`updated_by` en `NULL`.
+
+**Consulta (solo administrador).** `GET /api/v1/<recurso>/auditoria?q=&estado=ACTIVOS|BAJAS|TODOS&desde=&hasta=&page=&size=&sort=updatedAt,desc` en cada módulo, con `@PreAuthorize("hasRole('ADMINISTRADOR')")`. Devuelve `RegistroAuditoriaDTO` (descripción del registro, fechas y usuarios de alta, última modificación y baja, y estado):
+
+- El orden se limita a `createdAt`, `updatedAt` y `deletedAt` (lista blanca, `OrdenAuditoria`; otro campo responde 400) y el tamaño de página es 10 por defecto y tiene tope 20 (`PaginacionConfig`; un `size` mayor se acota, sin 400).
+- Los nombres de los usuarios se resuelven en una sola consulta por página con el puerto `common.auditoria.AuditoresResolver`, que implementa `usuarios` (sin N+1). La RLS de `usuarios` ya deja al administrador leer todas las filas, así que no hace falta ninguna función `SECURITY DEFINER`. Un usuario que ya no existe se muestra solo por su id.
+- La búsqueda de texto escapa los comodines de `LIKE`.
+
+**Toda tabla de negocio nueva que sea auditable debe**, en su migración: agregar las seis columnas con el `CHECK` de baja, no incluir `created_*` en ningún `GRANT UPDATE`, y crear las políticas de `INSERT`/`UPDATE` con la firma de arriba. Además, su entidad extiende `AuditableEntity`, su repositorio suma `JpaSpecificationExecutor` y su módulo expone `GET .../auditoria`.
+
 ## 3. Frontend
 
 ### 3.1 Dónde se guarda el token
@@ -291,7 +398,7 @@ Con el mismo patrón, `usuarios.nivel_acceso_vigente(public_id)` (`V9`) devuelve
   - Al volver a una pestaña en segundo plano se revisa de inmediato, porque los navegadores frenan los timers de las pestañas ocultas.
   - Cerrar la pestaña borra el `sessionStorage` pero no revoca el token (no hay forma confiable de hacerlo al cerrar: `sendBeacon` no admite el header `Authorization` y `pagehide` también se dispara al recargar). Ese token queda acotado por los 2 h de vigencia.
 - **Login rechazado por límite:** un 429 muestra "Demasiados intentos. Esperá N minutos" con los minutos del header `Retry-After`; un 503, "El servicio está ocupado".
-- **Sesión restaurada:** al recargar, `useSessionSync` la valida contra `GET /api/auth/me` y refresca los datos del usuario, cuyo nivel pudo cambiar. La clave de esa consulta incluye el `publicId` del usuario, para que nunca se reutilice la respuesta cacheada de otro usuario.
+- **Sesión restaurada:** al recargar, `useSessionSync` la valida contra `GET /api/v1/auth/me` y refresca los datos del usuario, cuyo nivel pudo cambiar. La clave de esa consulta incluye el `publicId` del usuario, para que nunca se reutilice la respuesta cacheada de otro usuario.
 - **Logout:** pide confirmación y revoca el token en el backend. La sesión local se limpia aunque esa llamada falle: si el usuario pidió salir, no debe quedar adentro.
 - **Botón "atrás" (back/forward cache):** el navegador puede restaurar una página anterior con la memoria de JavaScript intacta, con la sesión todavía cargada aunque se haya cerrado después. `syncSessionOnPageRestore` escucha `pageshow` con `persisted`, vacía la caché y vuelve a leer `sessionStorage`. Sin esto, "atrás" después de un logout mostraba la app como si el usuario siguiera logueado. El problema apareció en la prueba end-to-end.
 
@@ -310,11 +417,25 @@ Con el mismo patrón, `usuarios.nivel_acceso_vigente(public_id)` (`V9`) devuelve
 | Sección | Administrador | Editor | Lector |
 |---|:-:|:-:|:-:|
 | Inicio | ✔ | ✔ | ✔ |
-| Unidades de transporte, Neumáticos, Reparaciones, Almacenamiento | ✔ | ✔ | ✘ |
-| Configuración (`/settings`) | ✔ | ✘ | ✘ |
+| Unidades de transporte | ✔ | ✔ | ✔ (solo lectura: sin botón de alta) |
+| Neumáticos | ✔ | ✔ | ✔ (solo lectura: busca y abre la ficha, sin botón "Registrar neumático"; HU-14) |
+| Almacenamiento | ✔ | ✔ | ✔ (solo lectura: consulta el stock de cada centro y abre la ficha del neumático, sin "Ingresar a centro"; HU-40) |
+| Reparaciones | ✔ | ✔ | ✘ |
+| Configuración (`/settings`) | ✔ | ✔ (sin Usuarios) | ✔ (sin Usuarios, solo lectura) |
 | Auditoría (`/audit`) | ✔ | ✘ | ✘ |
 
-El administrador es el "superusuario" del negocio. El editor puede hacer todo menos Configuración y Auditoría. Las restricciones del lector todavía no están definidas, así que por ahora solo entra a Inicio.
+El administrador es el "superusuario" del negocio: hace el CRUD de todo. El editor puede hacer todo menos Auditoría y la gestión de usuarios. El lector es de solo lectura: entra a Inicio, a Unidades de transporte (lista y busca por patente), a Neumáticos (lista, busca y abre la ficha), a Almacenamiento (consulta el stock de cada centro) y a Configuración, donde puede buscar y filtrar pero no dar de alta, modificar ni eliminar; el resto de sus permisos de lectura todavía no está definido.
+
+Dentro de Configuración, `SETTINGS_TAB_ACCESS` decide qué pestañas ve cada nivel, y `ACTION_ACCESS` (`canPerform`) qué acciones de negocio se muestran:
+
+| Catálogo | Administrador | Editor | Lector |
+|---|:-:|:-:|:-:|
+| Usuarios | CRUD | ✘ (no ve la pestaña) | ✘ (no ve la pestaña) |
+| Conductores, Proveedores, Servicios de reparación, Centros de almacenamiento | CRUD | alta, modificación, baja, búsqueda y filtro | búsqueda y filtro |
+
+Acciones implementadas hasta ahora: `drivers.create` (Registrar conductor), administrador y editor.
+
+Los features no pueden importar `features/auth` (regla de `boundaries`): leen el nivel con `useAccessLevel()` (`src/lib/access.ts`), un contexto que provee `AppLayout` (el shell) con el nivel de la sesión.
 
 > Esto es **autorización de interfaz**: decide qué se muestra, no qué se permite. Las barreras reales son `@PreAuthorize` en el backend (2.10) y los permisos de la base (2.11).
 
@@ -384,7 +505,7 @@ Una única definición, `scripts/security-headers.mjs`, genera las cabeceras par
     - Alta nueva → 201, `E2E-1001` en mayúsculas, `EN_ESPERA`, evento `COMPRA` registrado de forma asíncrona con el snapshot del proveedor y la publicación completada.
     - Número de serie repetido → 409 en el campo.
     - Alta sin número de serie (nuevo usado) → 201 sin evento.
-    - Lector sin la sección (`/tires` redirige) y `POST /api/neumatico` → 403.
+    - Lector sin la sección (`/tires` redirige) y `POST /api/v1/neumaticos` → 403.
     - Administrador registra.
     - Sin errores de consola.
 - **Base, con `psql` como `gn_app`:**
@@ -404,8 +525,8 @@ Lo que sigue abierto después de corregir los hallazgos de [`pruebas-seguridad.m
 
 ### Al construir los módulos de negocio
 
-1. **Anotar cada endpoint nuevo con `@PreAuthorize`** según la convención de 2.10, y crear cada tabla con RLS, la política restrictiva y los grants mínimos (2.11). Aplicado en el alta de neumáticos (HU-11); falta en los endpoints que vengan.
-2. **Definir los permisos de lectura del lector** en las tres capas (`ROUTE_ACCESS`, `@PreAuthorize("hasRole('LECTOR')")` y políticas de base). Hoy solo entra a Inicio, aunque la base ya le da `SELECT` sobre neumáticos y marcas. Si entra a `/tires`, el botón "Registrar neumático" tiene que ocultarse según su nivel (hoy no se chequea porque solo llegan administrador y editor).
+1. **Anotar cada endpoint nuevo con `@PreAuthorize`** según la convención de 2.10, y crear cada tabla con RLS, la política restrictiva y los grants mínimos (2.11). Aplicado en el alta de neumáticos (HU-11), de conductores, de proveedores (HU-24), de unidades de transporte (HU-07) y de servicios de reparación (HU-18); falta en los endpoints que vengan. El montaje de neumáticos en unidades (HU-31) ya agregó `UPDATE (neumatico_actual_id)` sobre los slots y `UPDATE (updated_at, updated_by)` sobre la unidad para administrador y editor (`V20`).
+2. **Definir los permisos de lectura del lector** en las tres capas (`ROUTE_ACCESS`, `@PreAuthorize("hasRole('LECTOR')")` y políticas de base). Hoy entra a Inicio, a Unidades de transporte (ya definido en las tres capas: `ROUTE_ACCESS`, `GET /api/v1/unidades-transporte` con `hasRole('LECTOR')` y `SELECT` en la base; HU-27), a Neumáticos (ya definido en las tres capas: `ROUTE_ACCESS` sin la ruta, `GET /api/v1/neumaticos` y `GET /api/v1/neumaticos/{publicId}` con `hasRole('LECTOR')` y `SELECT` en la base; el botón "Registrar neumático" se oculta con la acción `tires.create`; HU-14), a Almacenamiento (ya definido en las tres capas: `ROUTE_ACCESS` sin la ruta, `GET /api/v1/centros-almacenamiento?page=` y `GET /api/v1/neumaticos?centro=` con `hasRole('LECTOR')` y `SELECT` en la base; HU-40) y a Configuración (todas las pestañas menos Usuarios, solo lectura: buscar y filtrar), aunque la base ya le da `SELECT` sobre conductores, proveedores, centros, servicios y las tablas de `common`.
 3. **Lectura del historial de trazabilidad:** dar `SELECT` sobre `trazabilidad.*` a los roles que correspondan cuando exista el endpoint de consulta.
 
 ### Con la gestión de usuarios (alta, edición, baja)

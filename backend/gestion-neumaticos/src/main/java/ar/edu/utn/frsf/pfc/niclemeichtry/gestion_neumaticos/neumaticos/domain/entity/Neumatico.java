@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import org.hibernate.annotations.UuidGenerator;
 
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.common.auditoria.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -27,7 +28,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Neumatico {
+public class Neumatico extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "neumaticos_id_gen")
     @SequenceGenerator(name = "neumaticos_id_gen", schema = "neumaticos", sequenceName = "neumaticos_id_seq", allocationSize = 50)
@@ -103,10 +104,6 @@ public class Neumatico {
         this.centroAlmacenamientoId = null;
     }
 
-    public void enviarNeumaticoReparacion(Long servicioReparacionId) {
-        this.servicioReparacionId = servicioReparacionId;
-    }
-
     public void reingresarNeumatico() {
         this.servicioReparacionId = null;
     }
@@ -119,6 +116,53 @@ public class Neumatico {
 
     public void montarEnSlot(Long slotMontadoId) {
         this.slotMontadoId = slotMontadoId;
+    }
+
+    /**
+     * Disponible para montar (HU-31): activo (sin baja lógica ni estado {@code DE_BAJA}) y en stock o en
+     * espera. La situación {@code DE_BAJA} queda afuera por no ser ninguna de las dos.
+     */
+    public boolean estaDisponible() {
+        return !isDadoDeBaja()
+                && estadoActual != EstadoNeumatico.DE_BAJA
+                && (situacionOperativaVigente == SituacionOperativa.EN_STOCK
+                        || situacionOperativaVigente == SituacionOperativa.EN_ESPERA);
+    }
+
+    /** Lo monta en el slot: sale del stock o de la espera. Tipo de eje y kilometraje no cambian. */
+    public void montar(Long slotId) {
+        this.situacionOperativaVigente = SituacionOperativa.MONTADO;
+        this.enEspera = false;
+        this.slotMontadoId = slotId;
+        this.centroAlmacenamientoId = null;
+    }
+
+    /** Lo deja en stock del centro (HU-39): ya no está en espera ni asociado a un slot o a un servicio. */
+    public void ingresarAStock(Long centroId) {
+        this.situacionOperativaVigente = SituacionOperativa.EN_STOCK;
+        this.enEspera = false;
+        this.centroAlmacenamientoId = centroId;
+        this.slotMontadoId = null;
+        this.servicioReparacionId = null;
+    }
+
+    /**
+     * Lo deja en el servicio de reparación (HU-36): ya no está en espera ni en un centro o slot. El estado
+     * técnico y los recapados no cambian: eso ocurre recién al volver de la reparación.
+     */
+    public void enviarAReparacion(Long servicioId) {
+        this.situacionOperativaVigente = SituacionOperativa.EN_REPARACION;
+        this.enEspera = false;
+        this.servicioReparacionId = servicioId;
+        this.centroAlmacenamientoId = null;
+        this.slotMontadoId = null;
+    }
+
+    /** Lo saca de su slot y lo deja en espera de que se opere con él. */
+    public void desmontar() {
+        this.situacionOperativaVigente = SituacionOperativa.EN_ESPERA;
+        this.enEspera = true;
+        this.slotMontadoId = null;
     }
 
     private static Float sumar(Float actual, Float incremento) {

@@ -2,14 +2,21 @@ package ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.mapper;
 
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.marca;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumatico;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumaticoListado;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumaticoNuevoRequest;
 import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.neumaticoResponse;
+import static ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.TestDataFactory.CENTRO_ALMACENAMIENTO_PUBLIC_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.api.UbicacionOperativaDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.MarcaNeumaticoResponseDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoDetalleDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoListadoDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoRequestDTO;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.EstadoNeumatico;
+import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.TipoEjeUnidadTransporte;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.dto.NeumaticoResponseDTO;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.MarcaNeumatico;
 import ar.edu.utn.frsf.pfc.niclemeichtry.gestion_neumaticos.neumaticos.domain.entity.Neumatico;
@@ -48,8 +55,69 @@ class NeumaticoMapperTest {
     }
 
     @Test
+    void toListadoDTOCopiaLoQueMuestraLaTabla() {
+        Neumatico neumatico = neumatico(neumaticoNuevoRequest());
+
+        assertThat(mapper.toListadoDTO(neumatico, null)).isEqualTo(neumaticoListado(neumatico));
+        assertThat(mapper.toListadoDTO(neumatico, null).marca()).isEqualTo("Fate");
+        assertThat(mapper.toListadoDTO(neumatico, "Depósito Central"))
+                .isEqualTo(neumaticoListado(neumatico, "Depósito Central"));
+    }
+
+    @Test
+    void toListadoDTOConFuenteOMarcaNulaDejaCamposNulos() {
+        assertThat(mapper.toListadoDTO(null, null)).isNull();
+        assertThat(mapper.toListadoDTO(null, "Depósito Central"))
+                .isEqualTo(new NeumaticoListadoDTO(null, null, null, null, null, null, "Depósito Central"));
+        assertThat(mapper.toListadoDTO(new Neumatico(), null))
+                .isEqualTo(new NeumaticoListadoDTO(null, null, null, null, null, null, null));
+        assertThat(mapper.toListadoDTO(Neumatico.builder().marca(new MarcaNeumatico()).build(), null).marca())
+                .isNull();
+    }
+
+    @Test
     void toMarcaDTO() {
         assertThat(mapper.toMarcaDTO(marca())).isEqualTo(new MarcaNeumaticoResponseDTO(1L, "Fate"));
+    }
+
+    @Test
+    void toEntityNormalizaElNumeroDeSerie() {
+        assertThat(mapper.toEntity(requestConSerie("  ab-123/x ")).getNumeroSerie()).isEqualTo("AB-123/X");
+    }
+
+    @Test
+    void toEntityUnNumeroDeSerieEnBlancoQuedaNulo() {
+        assertThat(mapper.toEntity(requestConSerie("   ")).getNumeroSerie()).isNull();
+    }
+
+    private static NeumaticoRequestDTO requestConSerie(String numeroSerie) {
+        return new NeumaticoRequestDTO(numeroSerie, EstadoNeumatico.HOMBROS, null, null,
+                TipoEjeUnidadTransporte.DIRECCION, TipoEjeUnidadTransporte.DIRECCION, null, null, 1L, null);
+    }
+
+    @Test
+    void toDetalleDTOCopiaLosDatosTecnicosYLaUbicacionSinIds() {
+        Neumatico neumatico = neumatico(neumaticoNuevoRequest());
+        UbicacionOperativaDTO ubicacion = UbicacionOperativaDTO.deUnidad("AB123CD", "E1-IZQ");
+
+        NeumaticoDetalleDTO detalle = mapper.toDetalleDTO(neumatico, ubicacion);
+
+        assertThat(detalle).isEqualTo(new NeumaticoDetalleDTO(neumatico.getPublicId(), neumatico.getNumeroSerie(), "Fate",
+                neumatico.getEstadoActual(), neumatico.getSituacionOperativaVigente(), neumatico.getKilometrajeTotal(),
+                neumatico.getKilometrajeUltimaReparacion(), neumatico.getTipoOrigen(), neumatico.getTipoActual(),
+                neumatico.getCantidadRecapados(), neumatico.getComentario(), ubicacion));
+        assertThat(mapper.toDetalleDTO(neumatico, UbicacionOperativaDTO.vacia()).ubicacion())
+                .isEqualTo(UbicacionOperativaDTO.vacia());
+    }
+
+    @Test
+    void toDetalleDTOConDatosNulos() {
+        assertThat(mapper.toDetalleDTO(null, null)).isNull();
+        assertThat(mapper.toDetalleDTO(new Neumatico(), null))
+                .isEqualTo(new NeumaticoDetalleDTO(null, null, null, null, null, null, null, null, null, null, null, null));
+        assertThat(mapper.toDetalleDTO(Neumatico.builder().marca(new MarcaNeumatico()).build(), null).marca()).isNull();
+        assertThat(mapper.toDetalleDTO(null, UbicacionOperativaDTO.deCentro(CENTRO_ALMACENAMIENTO_PUBLIC_ID, "Depósito")).ubicacion())
+                .isEqualTo(UbicacionOperativaDTO.deCentro(CENTRO_ALMACENAMIENTO_PUBLIC_ID, "Depósito"));
     }
 
     @Test

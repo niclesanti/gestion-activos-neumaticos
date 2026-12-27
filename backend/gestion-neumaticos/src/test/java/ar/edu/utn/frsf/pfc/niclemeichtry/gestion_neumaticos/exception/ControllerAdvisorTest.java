@@ -28,6 +28,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -59,6 +60,19 @@ class ControllerAdvisorTest {
                         HttpStatus.CONFLICT, ControllerAdvisor::handleEntidadDuplicadaException),
                 caso("EntidadDuplicadaException con causa", new EntidadDuplicadaException("duplicada", CAUSA),
                         HttpStatus.CONFLICT, ControllerAdvisor::handleEntidadDuplicadaException),
+                caso("PosicionOcupadaException", new PosicionOcupadaException("ocupada"),
+                        HttpStatus.CONFLICT, ControllerAdvisor::handlePosicionOcupadaException),
+                caso("PosicionOcupadaException con causa", new PosicionOcupadaException("ocupada", CAUSA),
+                        HttpStatus.CONFLICT, ControllerAdvisor::handlePosicionOcupadaException),
+                caso("PosicionLibreException", new PosicionLibreException("libre"),
+                        HttpStatus.CONFLICT, ControllerAdvisor::handlePosicionLibreException),
+                caso("PosicionLibreException con causa", new PosicionLibreException("libre", CAUSA),
+                        HttpStatus.CONFLICT, ControllerAdvisor::handlePosicionLibreException),
+                caso("NeumaticoNoDisponibleException", new NeumaticoNoDisponibleException("no disponible"),
+                        HttpStatus.CONFLICT, ControllerAdvisor::handleNeumaticoNoDisponibleException),
+                caso("NeumaticoNoDisponibleException con causa",
+                        new NeumaticoNoDisponibleException("no disponible", CAUSA),
+                        HttpStatus.CONFLICT, ControllerAdvisor::handleNeumaticoNoDisponibleException),
                 caso("PermisosDenegadosException", new PermisosDenegadosException("sin permisos"),
                         HttpStatus.FORBIDDEN, ControllerAdvisor::handlePermisosDenegadosException),
                 caso("PermisosDenegadosException con causa", new PermisosDenegadosException("sin permisos", CAUSA),
@@ -176,6 +190,16 @@ class ControllerAdvisorTest {
             assertThat(info.status()).isEqualTo(status.value());
             assertThat(info.message()).isEqualTo(mensaje);
         });
+    }
+
+    @Test
+    @DisplayName("un parámetro de ruta con tipo inválido responde 400 sin exponer el mensaje de Spring")
+    void parametroConTipoInvalido() {
+        MethodArgumentTypeMismatchException ex = new MethodArgumentTypeMismatchException("x", java.util.UUID.class,
+                "publicId", null, new IllegalArgumentException("Invalid UUID string: x"));
+
+        assertRespuesta(advisor.handleMethodArgumentTypeMismatchException(ex, request), HttpStatus.BAD_REQUEST,
+                ControllerAdvisor.MENSAJE_SOLICITUD_INVALIDA);
     }
 
     @Test

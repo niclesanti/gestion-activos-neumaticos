@@ -1,0 +1,23 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "codebase-memory-mcp": {
+      "command": "codebase-memory-mcp",
+      "args": [],
+      "env": {
+        "CBM_ALLOWED_ROOT": "C:\\development\\gestion-activos-neumaticos"
+      },
+      "description": "Local code knowledge graph of the backend and frontend: structure, call paths, references and impact analysis"
+    },
+    "atlassian": {
+      "url": "https://mcp.atlassian.com/v2/mcp",
+      "description": "Jira (Atlassian): sprint stories, issue status and comments; OAuth sign-in via /mcp"
+    },
+    "shadcn": {
+      "command": "npx",
+      "args": ["shadcn@latest", "mcp"],
+      "cwd": "frontend/gestion-neumaticos",
+      "description": "shadcn/ui component and registry lookups for the frontend"
+    }
+  }
+}
